@@ -64,18 +64,18 @@ Note! If you're running Go version < 1.24 you need to modify two of the go.mod f
 
 ```
 cars/
-├── api/        <- Contains the api for project
-├── helpers     <- Contains helper functions etc.
-|       ├── color_coding.go <- For terminal colors.
-|       ├── functions.go    <- Helper functions.
-|       ├── structs.go      <- Main structs.
-|
-├── static/     <- Contains main webpage templates etc.
-|       ├── index.html
-|       ├── style.css
-|
-├── go.mod
-├── main.go
-├── processor.go    <- go routine channel processor.
-
-```
+├── api/
+|   ├── handlers.go <- API endpoint handlers
+|   ├── routes.go <- API route definitions
+├── helpers/
+|   ├── color_coding.go <- Terminal color helpers
+|   ├── functions.go <- Utility functions
+|   ├── structs.go <- Data models/structs
+├── static/
+|   ├── index.html <- Main HTML page
+|   ├── style.css <- Stylesheet
+|   ├── main.js <- Frontend JavaScript
+|   ├── images/ <- Image assets
+├── go.mod <- Go module definition
+├── main.go <- Main application entry point
+├── processor.go <- Concurrent processing with go routines
