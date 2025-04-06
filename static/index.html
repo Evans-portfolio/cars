@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <title>{{.Title}}</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+  <div class="grid-container">
+
+    <header>
+      <h1>Cars viewer</h1>
+
+    </header>
+
+    <div class="item2">
+      <ul>
+        <li>Home</li>
+        <li>Menu item 1</li>
+        <li>Menu item 2</li>
+      </ul>
+    </div>
+
+    <div class="item3">
+      <h1>List of cars</h1>
+      <div class="container">
+        <div>1</div>
+        <div>2</div>
+        <div>3</div>  
+        <div>4</div>
+        <div>5</div>
+        <div>6</div>  
+        <div>7</div>
+        <div>8</div>
+      </div>
+      
+    </div>
+
+    <div class="item4">
+      <h2>Filter:</h2>
+      <ul>
+        <li>Manufacter: list</li>
+        <li>Model: list</li>
+        <li>Year: between selection</li>
+        <li>Type: list</li>
+        <li>Transmission: list</li>
+        <li>Drivetrain: list</li>
+      </ul>
+      <button>Filter</button>
+      <br />
+      <button>Clear</button>
+    </div>
+
+    <div class="item5">
+      <p>footer area</p>
+      <br />
+      <p>HTTP Status <b>{{.StatusCode}}</b></p></p>
+    </div>
+
+  </div>
+
+</body>
+
+</html>
