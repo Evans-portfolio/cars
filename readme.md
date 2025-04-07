@@ -64,7 +64,9 @@ Note! If you're running Go version < 1.24 you need to modify two of the go.mod f
 
 ```
 cars/
-├── api/
+├── api/ < 
+|   ├── ... consist all the provided API resources. 
+├── handlers/
 |   ├── handlers.go <- API endpoint handlers
 |   ├── routes.go <- API route definitions
 ├── helpers/
@@ -79,3 +81,5 @@ cars/
 ├── go.mod <- Go module definition
 ├── main.go <- Main application entry point
 ├── processor.go <- Concurrent processing with go routines
+
+```
