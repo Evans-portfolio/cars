@@ -6,10 +6,25 @@ import (
 	"time"
 )
 
+
+// For printing in terminal some instructions.
+func DisplayHelp(){
+	fmt.Println(Bold + Blue + "\nAvailable flags: ( " + Reset + "go run *.go -FLAG" + Bold + Blue + " )" + Reset)
+	fmt.Println("\n -help (shows this help) \n -readme (shows readme file)")
+	fmt.Println("\n------------------------------------------------------------")
+	fmt.Println(Bold + Blue + "\nHere is quick instructions to start server:" + Reset)
+	fmt.Println("\n - Type \" " + Bold + Green + "go run *.go" + Reset + " \" to start server at default port.")
+	fmt.Println(" - If you wish to use custom port, use this command to specify port \" " + Bold + Green + "go run *.go -port=YOUR_PORT " + Reset + "\"")
+	fmt.Println(" - Type in your web-browser:  " + Bold + Green + "http://localhost:8080" + Reset + " (remember to change port number if you used custom port).")
+	fmt.Print("\n")
+}
+
+
+
 // ############# Help file
 
 // DisplayHelp reads and displays help information from the "readme.md" file.
-func DisplayHelp() {
+func DisplayReadme() {
 	// Define the path to the help file
 	const readmeFilePath = "../readme.md"
 
