@@ -38,20 +38,19 @@ You're tasked with developing a user-friendly website that interacts with a prov
 
 ## Backend requirements
 
-The event system runs as asynchronous (usage of go routines and channels).
+The event system runs as asynchronous (usage of go routines and channels). Done!
 
 - Webserver
     - main.go
-        - Loads and start the webserver.
+        - Loads and start the webserver. Done!
         - Multiplexer
     - functions or helpers (folder)
         - Consist functions that handle different things of the webserver.
         - API data handling
-    - template (folder)
-        - Includes html templates.
     - static (folder)
         - static images of webpage
+        - Includes html templates.
         - css files
-    - API (folder)
+    - API (folder) Dode!
         - Consist files of API resource
         - Runs as own server at port 3000

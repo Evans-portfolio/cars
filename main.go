@@ -62,7 +62,7 @@ func main() {
 			defer wg.Done()
 
 			// Let's find out the Makefile directory relative to the current file
-			makeDir := filepath.Join(".", "api") // relative path
+			makeDir := filepath.Join(".", "aspi") // relative path
 
 			// Checking that makefile exist.
 			makefilePath := filepath.Join(makeDir, "Makefile")
@@ -78,7 +78,7 @@ func main() {
 			cmd.Stderr = os.Stderr
 
 			if err := cmd.Run(); err != nil {
-				log.Print("Error: ", err)
+				//log.Print("Error: ", err)
 				errorsChannel <- err
 			}
 
@@ -97,7 +97,7 @@ func main() {
 			// If an error occurs, log the error and exit the program.
 			if err := http.ListenAndServe(":"+*port, nil); err != nil {
 				//log.Fatal("Server failed to start:", err)
-				log.Print("Error: ", err)
+				//log.Print("Error: ", err)
 				errorsChannel <- err
 			}
 
