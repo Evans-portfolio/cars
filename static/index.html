@@ -1,68 +1,120 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <title>{{.Title}}</title>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="/static/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cars Viewer</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
-
 <body>
-
-  <div class="grid-container">
-
     <header>
-      <h1>Cars viewer</h1>
-
+        <div class="container">
+            <h1>Cars Viewer</h1>
+            <p>Explore and compare car models</p>
+        </div>
     </header>
 
-    <div class="item2">
-      <ul>
-        <li>Home</li>
-        <li>Menu item 1</li>
-        <li>Menu item 2</li>
-      </ul>
+    <main class="container">
+        <section id="filters">
+            <h2>Filters</h2>
+            <div class="filter-container">
+                <div class="filter-group">
+                    <label for="manufacturer-filter">Manufacturer</label>
+                    <select id="manufacturer-filter">
+                        <option value="">All Manufacturers</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="category-filter">Type</label>
+                    <select id="category-filter">
+                        <option value="">All Types</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="year-filter">Year</label>
+                    <select id="year-filter">
+                        <option value="">All Years</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="transmission-filter">Transmission</label>
+                    <select id="transmission-filter">
+                        <option value="">All Transmissions</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="drivetrain-filter">Drivetrain</label>
+                    <select id="drivetrain-filter">
+                        <option value="">All Drivetrains</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="search">Search</label>
+                    <input type="text" id="search" placeholder="Search car models...">
+                </div>
+                
+                <button id="clear-filters" class="button">Clear Filters</button>
+            </div>
+        </section>
+
+        <section id="car-list">
+            <div class="header-actions">
+                <h2>Car Models</h2>
+                <div class="view-options">
+                    <button id="grid-view" class="button active"><i class="fas fa-th"></i> Grid</button>
+                    <button id="list-view" class="button"><i class="fas fa-list"></i> List</button>
+                </div>
+            </div>
+            
+            <div id="cars-container" class="grid-view">
+                <!-- Car cards will be added here dynamically -->
+                <div class="loading">Loading cars...</div>
+            </div>
+        </section>
+
+        <section id="comparison" class="hidden">
+            <h2>Compare Cars</h2>
+            <div id="comparison-container">
+                <div id="selected-cars"></div>
+                <table id="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <!-- Car names will be added here -->
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Comparison rows will be added here -->
+                    </tbody>
+                </table>
+            </div>
+            <button id="close-comparison" class="button">Close Comparison</button>
+        </section>
+
+        <section id="recommendations" class="hidden">
+            <h2>Recommended for You</h2>
+            <div id="recommendations-container">
+                <!-- Recommendation cards will be added here -->
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 Cars Viewer. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <div id="comparison-toggle" class="hidden">
+        <button id="compare-selected" class="button">Compare Selected (<span id="compare-count">0</span>)</button>
     </div>
 
-    <div class="item3">
-      <h1>List of cars</h1>
-      <div class="container">
-        <div>1</div>
-        <div>2</div>
-        <div>3</div>  
-        <div>4</div>
-        <div>5</div>
-        <div>6</div>  
-        <div>7</div>
-        <div>8</div>
-      </div>
-      
-    </div>
-
-    <div class="item4">
-      <h2>Filter:</h2>
-      <ul>
-        <li>Manufacter: list</li>
-        <li>Model: list</li>
-        <li>Year: between selection</li>
-        <li>Type: list</li>
-        <li>Transmission: list</li>
-        <li>Drivetrain: list</li>
-      </ul>
-      <button>Filter</button>
-      <br />
-      <button>Clear</button>
-    </div>
-
-    <div class="item5">
-      <p>footer area</p>
-      <br />
-      <p>HTTP Status <b>{{.StatusCode}}</b></p></p>
-    </div>
-
-  </div>
-
+    <script src="/static/main.js"></script>
 </body>
-
 </html>

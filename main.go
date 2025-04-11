@@ -62,7 +62,7 @@ func main() {
 			defer wg.Done()
 
 			// Let's find out the Makefile directory relative to the current file
-			makeDir := filepath.Join(".", "aspi") // relative path
+			makeDir := filepath.Join(".", "api") // Changed from "aspi" to "api"
 
 			// Checking that makefile exist.
 			makefilePath := filepath.Join(makeDir, "Makefile")

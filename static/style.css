@@ -1,204 +1,338 @@
+/* Base styles and reset */
 * {
     margin: 0;
+    padding: 0;
     box-sizing: border-box;
 }
 
+:root {
+    --primary-color: #2c3e50;
+    --secondary-color: #3498db;
+    --accent-color: #e74c3c;
+    --light-gray: #f5f5f5;
+    --medium-gray: #e0e0e0;
+    --dark-gray: #777;
+    --text-color: #333;
+    --shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    --transition: all 0.3s ease;
+}
+
 body {
-    font-family: "Lucida Sans", sans-serif;
-    width: 80%;
-    margin: auto;
-    margin-top: 20%;
-}
-
-.grid-container {
-    display: grid;
-    grid-template-areas:
-        'header header header header header header'
-        'menu main main main main right'
-        'footer footer footer footer footer footer';
-    gap: 20px;
-    background-color: white;
-    padding: 10px;
-}
-
-.grid-container>div {
-    padding: 10px;
-    font-size: 16px;
-}
-
-header {
-    grid-area: header;
-    background-color: purple;
-    text-align: center;
-    color: #ffffff;
-    padding: 20px;
-    border-top-left-radius: 25px;
-    border-top-right-radius: 25px;
-}
-
-header>h1 {
-    font-size: 40px;
-}
-
-.item2 {
-    grid-area: menu;
-}
-
-.item2 ul {
-    list-style-type: none;
-    margin: 0;
-    padding: 0;
-}
-
-.item2 li {
-    padding: 8px;
-    margin-bottom: 7px;
-    background-color: #33b5e5;
-    color: #ffffff;
-}
-
-.item2 li:hover {
-    background-color: #0099cc;
-}
-
-.item3 {
-    grid-area: main;
-}
-
-.item3>h1 {
-    font-size: 30px;
-    margin-bottom: 7px;
-}
-
-.item3>p {
-    margin-bottom: 7px;
-}
-
-.item4 {
-    grid-area: right;
-    border: 2px solid #0099cc;
-    background-color: white;
-    padding: 15px;
-    color: #000000;
-}
-
-.item4>h2 {
-    font-size: 20px;
-    padding-bottom: 10px;
-}
-
-.item4 li {
-    padding: 5px;
-    margin-bottom: 5px;
-}
-
-.item5 {
-    grid-area: footer;
-    background-color: #0099cc;
-    color: #ffffff;
-    text-align: center;
-    padding: 40px;
-    border-bottom-left-radius: 25px;
-    border-bottom-right-radius: 25px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.6;
+    color: var(--text-color);
+    background-color: var(--light-gray);
 }
 
 .container {
-    display: grid;
-    gap: 50px 100px;
-    grid-template-columns: auto auto auto;
-    background-color: dodgerblue;
-    padding: 10px;
-  }
-  
-  .container > div {
-    background-color: #f1f1f1;
-    border: 1px solid black;
-    padding: 20px;
-    font-size: 30px;
+    width: 90%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+/* Typography */
+h1, h2, h3 {
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: var(--primary-color);
+}
+
+h1 {
+    font-size: 2rem;
+}
+
+h2 {
+    font-size: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+p {
+    margin-bottom: 1rem;
+}
+
+/* Header and Footer */
+header, footer {
+    background-color: var(--primary-color);
+    color: white;
+    padding: 1.5rem 0;
+}
+
+header h1, header p {
+    color: white;
+}
+
+header p {
+    opacity: 0.8;
+}
+
+footer {
+    margin-top: 3rem;
     text-align: center;
-  }
-
-@media only screen and (max-width: 600px) {
-
-    body {
-        width: 100%;
-        margin: auto;
-    }
-
-    header {
-        grid-area: 1 / span 6;
-    }
-
-    .item2 {
-        grid-area: 2 / span 6;
-    }
-
-    .item3 {
-        grid-area: 3 / span 6;
-    }
-
-    .item4 {
-        grid-area: 4 / span 6;
-    }
-
-    .item5 {
-        grid-area: 5 / span 6;
-    }
+    font-size: 0.9rem;
 }
 
-@media only screen and (min-width: 600px) {
-
-    body {
-        width: 100%;
-        margin: auto;
-    }
-
-    header {
-        grid-area: 1 / span 6;
-    }
-
-    .item2 {
-        grid-area: 2 / span 1;
-    }
-
-    .item3 {
-        grid-area: 2 / span 4;
-    }
-
-    .item4 {
-        grid-area: 3 / span 6;
-    }
-
-    .item5 {
-        grid-area: 4 / span 6;
-    }
+footer p {
+    color: white;
+    margin-bottom: 0;
 }
 
-@media only screen and (min-width: 768px) {
+/* Sections */
+main {
+    padding: 2rem 0;
+}
 
-    body {
-        width: 80%;
-        margin: auto;
-        margin-top: 20%;
+section {
+    margin-bottom: 2.5rem;
+    background-color: white;
+    border-radius: 8px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+}
+
+/* Filters */
+.filter-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.filter-group {
+    margin-bottom: 1rem;
+}
+
+.filter-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+select, input {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--medium-gray);
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+select:focus, input:focus {
+    outline: none;
+    border-color: var(--secondary-color);
+}
+
+/* Buttons */
+.button {
+    background-color: var(--secondary-color);
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 0.9rem;
+}
+
+.button:hover {
+    background-color: #2980b9;
+}
+
+.button.active {
+    background-color: var(--primary-color);
+}
+
+#clear-filters {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 0.5rem;
+}
+
+/* Header actions */
+.header-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.view-options {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* Car list */
+#cars-container {
+    display: grid;
+    gap: 1.5rem;
+    min-height: 200px;
+}
+
+.grid-view {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.list-view {
+    grid-template-columns: 1fr;
+}
+
+.car-card {
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition: var(--transition);
+    border: 1px solid var(--medium-gray);
+}
+
+.car-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.grid-view .car-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.list-view .car-card {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+}
+
+.car-image {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    background-color: var(--medium-gray);
+}
+
+.list-view .car-image {
+    height: 100%;
+}
+
+.car-details {
+    padding: 1rem;
+}
+
+.car-name {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.car-info {
+    font-size: 0.9rem;
+    color: var(--dark-gray);
+}
+
+.car-specs {
+    margin-top: 1rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+.car-spec {
+    font-size: 0.85rem;
+}
+
+.car-spec span {
+    font-weight: 500;
+}
+
+.car-actions {
+    margin-top: 1rem;
+    display: flex;
+    justify-content: space-between;
+}
+
+.compare-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Compare toggle */
+#comparison-toggle {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    z-index: 100;
+}
+
+#compare-selected {
+    background-color: var(--accent-color);
+    padding: 0.8rem 1.5rem;
+    border-radius: 30px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+#compare-selected:hover {
+    background-color: #c0392b;
+}
+
+/* Comparison section */
+#comparison {
+    overflow-x: auto;
+}
+
+#comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1.5rem;
+}
+
+#comparison-table th, #comparison-table td {
+    padding: 0.8rem;
+    text-align: left;
+    border-bottom: 1px solid var(--medium-gray);
+}
+
+#comparison-table th {
+    background-color: var(--light-gray);
+    font-weight: 600;
+}
+
+#close-comparison {
+    margin-top: 1.5rem;
+}
+
+/* Recommendations */
+#recommendations-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1.5rem;
+}
+
+/* Loading */
+.loading {
+    text-align: center;
+    padding: 2rem;
+    color: var(--dark-gray);
+    grid-column: 1 / -1;
+}
+
+/* Utility classes */
+.hidden {
+    display: none !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .filter-container {
+        grid-template-columns: 1fr;
     }
-
-    header {
-        grid-area: 1 / span 6;
+    
+    .list-view .car-card {
+        grid-template-columns: 1fr;
     }
-
-    .item2 {
-        grid-area: 2 / span 1;
+    
+    .list-view .car-image {
+        height: 180px;
     }
-
-    .item3 {
-        grid-area: 2 / span 4;
-    }
-
-    .item4 {
-        grid-area: 2 / span 1;
-    }
-
-    .item5 {
-        grid-area: 3 / span 6;
+    
+    .header-actions {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
     }
 }
