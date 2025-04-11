@@ -8,16 +8,24 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 <body>
-    <header>
-        <div class="container">
+    <div class="hero">
+        <div class="overlay"></div>
+        <div class="hero-content">
             <h1>Cars Viewer</h1>
-            <p>Explore and compare car models</p>
+            <p>Discover your perfect ride</p>
+            <div class="search-container">
+                <input type="text" id="search" placeholder="Search for car models, manufacturers...">
+                <button class="search-button"><i class="fas fa-search"></i></button>
+            </div>
         </div>
-    </header>
+    </div>
 
     <main class="container">
         <section id="filters">
-            <h2>Filters</h2>
+            <div class="filters-header">
+                <h2>Filters</h2>
+                <button id="clear-filters" class="button">Clear Filters</button>
+            </div>
             <div class="filter-container">
                 <div class="filter-group">
                     <label for="manufacturer-filter">Manufacturer</label>
@@ -53,13 +61,6 @@
                         <option value="">All Drivetrains</option>
                     </select>
                 </div>
-
-                <div class="filter-group">
-                    <label for="search">Search</label>
-                    <input type="text" id="search" placeholder="Search car models...">
-                </div>
-                
-                <button id="clear-filters" class="button">Clear Filters</button>
             </div>
         </section>
 

@@ -26,6 +26,7 @@ const elements = {
     transmissionFilter: document.getElementById('transmission-filter'),
     drivetrainFilter: document.getElementById('drivetrain-filter'),
     searchInput: document.getElementById('search'),
+    searchButton: document.querySelector('.search-button'),
     clearFiltersBtn: document.getElementById('clear-filters'),
     gridViewBtn: document.getElementById('grid-view'),
     listViewBtn: document.getElementById('list-view'),
@@ -564,6 +565,9 @@ function clearFilters() {
     // Re-render cars
     state.filteredCars = [...state.cars];
     renderCars();
+    
+    // Scroll to car list if necessary
+    document.getElementById('car-list').scrollIntoView({ behavior: 'smooth' });
 }
 
 // Setup event listeners
@@ -594,14 +598,36 @@ function setupEventListeners() {
         filterCars();
     });
     
-    // Search input event
+    // Search input events
     elements.searchInput.addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
         filterCars();
     });
     
+    // Search button click
+    elements.searchButton.addEventListener('click', () => {
+        state.searchQuery = elements.searchInput.value;
+        filterCars();
+        // Scroll to car list section
+        document.getElementById('car-list').scrollIntoView({ behavior: 'smooth' });
+    });
+    
+    // Search input enter key
+    elements.searchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            state.searchQuery = elements.searchInput.value;
+            filterCars();
+            // Scroll to car list section
+            document.getElementById('car-list').scrollIntoView({ behavior: 'smooth' });
+        }
+    });
+    
     // Clear filters button
-    elements.clearFiltersBtn.addEventListener('click', clearFilters);
+    elements.clearFiltersBtn.addEventListener('click', () => {
+        clearFilters();
+        // Also clear the search input in the hero section
+        elements.searchInput.value = '';
+    });
     
     // View mode buttons
     elements.gridViewBtn.addEventListener('click', () => {
