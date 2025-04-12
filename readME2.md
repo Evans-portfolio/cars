@@ -49,9 +49,9 @@ cars/
 ├── static/                # Frontend assets
 │   ├── index.html
 │   ├── style.css
-│   ├── main.js
+│   
 │   └── images/
-│       └── placeholder.svg
+│       
 └── api/                   # Car data API
     ├── main.js
     ├── data.json
