@@ -69,7 +69,7 @@ cars/
 
 1. Clone the repository:
    ```bash
-   git clone <repository-url>
+   git clone https://gitea.koodsisu.fi/evanschepkwony1/cars.git
    cd cars
    ```
 
