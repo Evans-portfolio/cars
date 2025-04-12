@@ -87,6 +87,11 @@ type PageData struct {
 	
 	// User preferences (from cookies)
 	RecommendedCars    []ExtendedCarModel
+	
+	// Messages
+	ViewedCarID        string
+	ViewedCarName      string
+	ShowMessage        bool
 }
 
 // Session storage for selected cars (for comparison)
@@ -100,7 +105,7 @@ var (
 	lastCacheUpdate time.Time
 )
 
-// Handling index page
+// IndexHandler handles the main page
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
 		// If path is not root, return 404
@@ -306,6 +311,24 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 		ViewMode:          viewMode,
 		RecommendedCars:   recommendations,
 	}
+	
+	// Handle viewed car message
+	viewedCarID := r.URL.Query().Get("viewed_car")
+	if viewedCarID != "" {
+		data.ViewedCarID = viewedCarID
+		data.ShowMessage = true
+		
+		// Find the car name for the message
+		carID, err := strconv.Atoi(viewedCarID)
+		if err == nil {
+			for _, car := range enhancedCars {
+				if car.ID == carID {
+					data.ViewedCarName = car.Name
+					break
+				}
+			}
+		}
+	}
 
 	// Execute the template
 	err = tmpl.Execute(w, data)
@@ -415,76 +438,82 @@ func ClearCompareHandler(w http.ResponseWriter, r *http.Request) {
 
 // ViewCarHandler handles viewing a specific car and saves it as preference
 func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
-	carIDStr := r.URL.Query().Get("id")
-	carID, err := strconv.Atoi(carIDStr)
-	if err != nil {
-		http.Error(w, "Invalid car ID", http.StatusBadRequest)
-		return
-	}
+    carIDStr := r.URL.Query().Get("id")
+    carID, err := strconv.Atoi(carIDStr)
+    if err != nil {
+        http.Error(w, "Invalid car ID", http.StatusBadRequest)
+        return
+    }
 
-	// Find the car
-	cars, err := fetchCars()
-	if err != nil {
-		http.Error(w, "Failed to fetch car data", http.StatusInternalServerError)
-		return
-	}
+    // Find the car
+    cars, err := fetchCars()
+    if err != nil {
+        http.Error(w, "Failed to fetch car data", http.StatusInternalServerError)
+        return
+    }
 
-	manufacturers, err := fetchManufacturers()
-	if err != nil {
-		http.Error(w, "Failed to fetch manufacturer data", http.StatusInternalServerError)
-		return
-	}
+    manufacturers, err := fetchManufacturers()
+    if err != nil {
+        http.Error(w, "Failed to fetch manufacturer data", http.StatusInternalServerError)
+        return
+    }
 
-	categories, err := fetchCategories()
-	if err != nil {
-		http.Error(w, "Failed to fetch category data", http.StatusInternalServerError)
-		return
-	}
+    categories, err := fetchCategories()
+    if err != nil {
+        http.Error(w, "Failed to fetch category data", http.StatusInternalServerError)
+        return
+    }
 
-	var targetCar ExtendedCarModel
-	found := false
+    var targetCar ExtendedCarModel
+    found := false
 
-	for _, car := range cars {
-		if car.ID == carID {
-			enhanced := ExtendedCarModel{
-				CarModels: car,
-				ImageURL:  fmt.Sprintf("%s%s/%s", API_BASE_URL, IMAGES_ENDPOINT, car.Image),
-			}
-			
-			// Add manufacturer name
-			for _, m := range manufacturers {
-				if m.ID == car.ManufacturerID {
-					enhanced.ManufacturerName = m.Name
-					break
-				}
-			}
-			
-			// Add category name
-			for _, c := range categories {
-				if c.ID == car.CategoryID {
-					enhanced.CategoryName = c.Name
-					break
-				}
-			}
+    for _, car := range cars {
+        if car.ID == carID {
+            enhanced := ExtendedCarModel{
+                CarModels: car,
+                ImageURL:  fmt.Sprintf("%s%s/%s", API_BASE_URL, IMAGES_ENDPOINT, car.Image),
+            }
+            
+            // Add manufacturer name
+            for _, m := range manufacturers {
+                if m.ID == car.ManufacturerID {
+                    enhanced.ManufacturerName = m.Name
+                    break
+                }
+            }
+            
+            // Add category name
+            for _, c := range categories {
+                if c.ID == car.CategoryID {
+                    enhanced.CategoryName = c.Name
+                    break
+                }
+            }
 
-			targetCar = enhanced
-			found = true
-			break
-		}
-	}
+            targetCar = enhanced
+            found = true
+            break
+        }
+    }
 
-	if !found {
-		http.Error(w, "Car not found", http.StatusNotFound)
-		return
-	}
+    if !found {
+        http.Error(w, "Car not found", http.StatusNotFound)
+        return
+    }
 
-	// Save preference
-	userPreferences := getUserPreferences(r)
-	saveUserPreference(w, userPreferences, targetCar)
+    // Save preference
+    userPreferences := getUserPreferences(r)
+    saveUserPreference(w, userPreferences, targetCar)
 
-	// Redirect to main page with manufacturer filter
-	redirectURL := fmt.Sprintf("/?manufacturer=%d&view_car=%d", targetCar.ManufacturerID, targetCar.ID)
-	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
+    // Redirect to index page with filter set to show this car's manufacturer
+    // This will help the user find similar cars
+    redirectURL := fmt.Sprintf("/?manufacturer=%d", targetCar.ManufacturerID)
+    
+    // Add a flash message to show it was added to preferences
+    // Using a query parameter that our index handler can check for
+    redirectURL = redirectURL + "&viewed_car=" + strconv.Itoa(carID)
+    
+    http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
 // Helper function to refresh the cache if needed

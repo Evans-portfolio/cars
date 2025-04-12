@@ -28,7 +28,19 @@
         </div>
     </div>
 
-    <main class="container">
+    <main class="container"><main class="container">
+        {{if .ShowMessage}}
+        <div class="notification success">
+            <i class="fas fa-check-circle"></i>
+            {{if .ViewedCarName}}
+                <span>Added {{.ViewedCarName}} to your preferences. We'll use this to improve your recommendations.</span>
+            {{else}}
+                <span>Added car to your preferences. We'll use this to improve your recommendations.</span>
+            {{end}}
+            <button class="close-notification" onclick="this.parentElement.style.display='none'"><i class="fas fa-times"></i></button>
+        </div>
+        {{end}}
+        
         <section id="filters">
             <div class="filters-header">
                 <h2>Filters</h2>
