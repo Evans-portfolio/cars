@@ -1,10 +1,10 @@
 # Cars Viewer
 
-A modern web application for exploring and comparing car models with advanced filtering, comparison features, and personalized recommendations.
+A modern, server-rendered web application for exploring and comparing car models with advanced filtering, comparison features, and personalized recommendations.
 
 ## Overview
 
-Cars Viewer is a full-stack web application that displays information about different car models, their specifications, manufacturers, and categories. It provides a user-friendly interface with multiple features to help users find and compare cars based on their preferences.
+Cars Viewer is a full-stack web application that displays information about different car models, their specifications, manufacturers, and categories. It provides a user-friendly interface with multiple features to help users find and compare cars based on their preferences. The application is built with Go on the backend and uses minimal JavaScript on the frontend.
 
 ## Features
 
@@ -19,43 +19,43 @@ Cars Viewer is a full-stack web application that displays information about diff
 ## Tech Stack
 
 ### Frontend
-- HTML5, CSS3, and JavaScript (ES6+)
-- Responsive design with CSS Grid and Flexbox
-- Font Awesome icons
+- HTML5 with Go templating
+- CSS3 for styling
+- Minimal JavaScript for user interactions
+- Font Awesome icons for UI elements
 
 ### Backend
-- Go server (main application)
-- Node.js API server (car data)
-- Express.js framework for API routes
-- Concurrent processing with Go routines
+- Go server for the main application
+- HTML templates for server-side rendering
+- Node.js/Express for the Cars API service
+- Caching for improved performance
 
 ### Data Storage
-- JSON data store for car information
-- Browser cookies for user preferences
+- JSON data for car information
+- Cookies for user preferences
 
 ## Project Structure
 
 ```
 cars/
-├── main.go                # Main Go application
-├── processor.go           # Concurrent processing with Go routines
+├── main.go                # Main application entry point
+├── processor.go           # Concurrent processing with go routines
 ├── handlers/              # HTTP request handlers
-│   ├── handlers.go
-│   └── routes.go
+│   ├── handlers.go        # Core request handlers & data processing
+│   └── routes.go          # HTTP route definitions
 ├── helpers/               # Utility functions
-│   ├── color_coding.go
-│   ├── functions.go
-│   └── structs.go
+│   ├── color_coding.go    # Terminal color helpers
+│   ├── functions.go       # Utility functions
+│   └── structs.go         # Data models/structs
 ├── static/                # Frontend assets
-│   ├── index.html
-│   ├── style.css
-│   
-│   └── images/
-│       
-└── api/                   # Car data API
-    ├── main.js
-    ├── data.json
-    ├── Makefile
+│   ├── index.html         # Main HTML template
+│   ├── style.css          # Stylesheet
+│   └── images/            # Image assets
+│       └── placeholder.svg # Default image for missing car photos
+└── api/                   # Car data API service
+    ├── main.js            # API server
+    ├── data.json          # Car database
+    ├── Makefile           # Build and run scripts
     └── imaged/            # Car images
 ```
 
@@ -65,18 +65,18 @@ cars/
 - Go 1.24 or later
 - Node.js and npm
 
-### Steps
+### Installation Steps
 
 1. Clone the repository:
    ```bash
-   git clone https://gitea.koodsisu.fi/evanschepkwony1/cars.git
+   git clone <repository-url>
    cd cars
    ```
 
 2. Install API dependencies:
    ```bash
    cd api
-   npm install
+   npm install cors
    cd ..
    ```
 
@@ -84,7 +84,7 @@ cars/
    ```bash
    go run *.go
    ```
-
+   
    This command will:
    - Start the Go web server on port 8080
    - Automatically start the API server on port 3000
@@ -93,71 +93,69 @@ cars/
    - Frontend: [http://localhost:8080](http://localhost:8080)
    - API: [http://localhost:3000/api](http://localhost:3000/api)
 
-## Usage
+## Usage Guide
 
 ### Browsing Cars
-- When you first load the application, you'll see a grid of car cards
-- Each card displays the car's image, name, manufacturer, category, and specifications
-- Click the "List" button to switch to list view
+- When you first load the application, you'll see a hero section with a search bar
+- Below that, you'll find a grid of car cards displaying car images and information
+- Each card shows the car's image, name, manufacturer, category, year, and specifications
+- Use the view buttons to switch between grid and list layouts
 
-### Filtering Cars
-- Use the filter options at the top of the page to narrow down the car selection
-- You can filter by manufacturer, category, year, transmission, and drivetrain
-- Use the search box to find specific car models
+### Searching & Filtering
+- Use the large search bar at the top to search for car models or manufacturers
+- Use the filter options in the Filters section to narrow down results by:
+  - Manufacturer
+  - Category (car type)
+  - Year
+  - Transmission
+  - Drivetrain
+- Filters are applied instantly upon selection
 - Click "Clear Filters" to reset all filters
 
 ### Comparing Cars
-- Check the "Compare" checkbox on any car card you want to compare
-- You can select up to three cars for comparison
-- Click the "Compare Selected" button that appears at the bottom-right of the screen
-- A detailed comparison table will be displayed
+- Check the "Compare" checkbox on any car card to add it to comparison
+- You can select up to 3 cars for comparison
+- Once you've selected cars, click the "Compare Selected" button that appears
+- A detailed comparison table will display all selected cars side-by-side
 - Click "Close Comparison" to return to the car list
 
 ### Personalized Recommendations
-- As you browse and interact with car cards, your preferences are saved
-- The system will generate recommendations based on your preferences
-- Recommendations appear in the "Recommended for You" section below the car list
-- Click "View Details" on a recommendation to see more information about that car
+- As you browse and click "View Details" on cars, the system tracks your preferences
+- Based on your viewing history, you'll receive personalized car recommendations
+- Recommendations appear in a "Recommended for You" section
+- These suggestions match your preferred manufacturers, categories, and specifications
 
-## Development
+## Technical Implementation
 
-### Starting the API Server Manually
+### Server-Side Rendering
+- The application uses Go's templating system for server-side rendering
+- All data is fetched and processed on the server
+- This approach minimizes client-side JavaScript and improves performance
 
-If needed, you can start the API server separately:
+### Minimal JavaScript
+- The frontend uses only a small amount of JavaScript for essential interactivity
+- Most functionality is implemented through form submissions and page reloads
+- This approach ensures compatibility with environments where JavaScript is limited
 
-```bash
-cd api
-npm start
-```
+### Data Flow
+1. The Go server fetches car data from the API
+2. The server processes filter parameters from requests
+3. Filtered data is rendered into HTML using Go templates
+4. User interactions trigger form submissions to update the view
 
-The API will be available at [http://localhost:3000/api](http://localhost:3000/api).
+### User Preferences
+- User car viewing preferences are stored in cookies
+- These preferences are used to generate personalized recommendations
+- The recommendation algorithm weighs various car attributes based on user history
 
-### Modifying the Frontend
+## Collaborators
 
-To modify the frontend:
+- Jukka Maaninka
+- Evans Chepkwony
 
-1. Edit files in the `static/` directory:
-   - `index.html` - HTML structure
-   - `style.css` - Styling
-   - `main.js` - JavaScript functionality
+## Image Credits
 
-2. Refresh the browser to see your changes
-
-### Changing the API
-
-To modify the API:
-
-1. Edit files in the `api/` directory:
-   - `main.js` - API routes and server
-   - `data.json` - Car data
-
-2. Restart the API server to apply changes
-
-## License
-
-[License information here]
-
-## Acknowledgments
-
-- Car data provided by [source]
-- Icons by Font Awesome
+The hero image used on the front page is sourced from Unsplash:
+- Photo by Olav Tvedt
+- URL: https://images.unsplash.com/photo-1492144534655-ae79c964c9d7
+- License: Unsplash License (Free to use for commercial and non-commercial purposes)
