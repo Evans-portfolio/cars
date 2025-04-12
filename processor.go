@@ -9,8 +9,6 @@ import (
 func ProcessData() {
 	errorCount := 0
 
-	//if errorData, ok := <-errorsChannel; ok && errorData == "ok" {
-
 	for errorData := range errorsChannel {
 
 		if errorData != nil {
@@ -25,6 +23,8 @@ func ProcessData() {
 	if errorCount == 0 {
 		// Log a message indicating that the server is now running.
 		log.Println(helpers.Bold + helpers.Green + " >>> Servers are now started! >>> " + helpers.Reset)
+		// Add a new line showing the frontend URL
+		log.Println(helpers.Bold + helpers.Cyan + " >>> Access frontend: http://localhost:8080 <<< " + helpers.Reset)
 	} else {
 		log.Println(helpers.Bold + helpers.Red + " <<< Not all the servers were started! <<< " + helpers.Reset)
 	}
