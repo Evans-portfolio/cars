@@ -4,10 +4,10 @@ import (
 	"cars/helpers"
 	"fmt"
 	"log"
+	"os"
 )
 
 func ProcessData() {
-	errorCount := 0
 
 	for errorData := range errorsChannel {
 
@@ -15,19 +15,20 @@ func ProcessData() {
 			fmt.Print(helpers.Red)
 			log.Print(errorData)
 			fmt.Println(helpers.Reset)
-			errorCount++
+			os.Exit(1)
 		}
-
 	}
 
-	if errorCount == 0 {
-		// Log a message indicating that the server is now running.
-		log.Println(helpers.Bold + helpers.Green + " >>> Servers are now started! >>> " + helpers.Reset)
-		// Add a new line showing the frontend URL
-		log.Println(helpers.Bold + helpers.Cyan + " >>> Access frontend: http://localhost:8080 <<< " + helpers.Reset)
-	} else {
-		log.Println(helpers.Bold + helpers.Red + " <<< Not all the servers were started! <<< " + helpers.Reset)
+	for succesData := range succesChannel {
+
+		if succesData != "" {
+			fmt.Print(helpers.BrightGreen)
+			log.Print(succesData)
+			fmt.Println(helpers.Reset)
+		}
 	}
+
+
 
 	// Start a loop that reads data from the DataChannel.
 	// The loop continues as long as there is data available in the channel.
