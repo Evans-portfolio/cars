@@ -17,7 +17,7 @@ func Routes() {
 	
 	// Comparison related endpoints
 	http.HandleFunc("/toggle-compare", ToggleCompareHandler)
-	http.HandleFunc("/clear-compare", ClearCompareHandler)
+	//http.HandleFunc("/clear-compare", ClearCompareHandler)
 	
 	// View car details and save preference
 	http.HandleFunc("/view-car", ViewCarHandler)
