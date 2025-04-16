@@ -1,9 +1,9 @@
 package main
 
 import (
-	//"bytes"
 	"cars/handlers"
 	"cars/helpers"
+	"context"
 	"flag"
 	"fmt"
 	"log"
@@ -11,175 +11,192 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
-	"sync"
 	"syscall"
-	"time"
 	"path/filepath"
-	"context"
-
+	"sync"
+	"time"
 )
 
-// HttpStatusChannel is a channel of type int, used to send HTTP status codes between goroutines.
-// It's used here to signal successful HTTP requests after processing.
-var HttpStatusChannel = make(chan int)
+var (
+	// Channel for sending HTTP status codes for logging and diagnostics
+	HttpStatusChannel = make(chan int)
 
-var cmd *exec.Cmd // Global variable to hold the API server process
-	// Initialize channels for error handling
-var	errorsChannel = make(chan error)
-var	succesChannel = make(chan string)
+	// Channel for reporting server errors
+	errorsChannel = make(chan error)
+
+	// Holds the process of the external API server
+	cmd *exec.Cmd
+)
 
 func main() {
-
+	// CLI flags
 	readmeInfo := flag.Bool("readme", false, "Show readme file")
 	help := flag.Bool("help", false, "Show quick help")
+	port := flag.String("port", "8080", "Port to run HTTP server on")
 
-	// Parse all the defined flags
+	// Parse CLI arguments
 	flag.Parse()
 
+	// Display help text or README if flags are passed
 	if *help {
-		// Printing insturctions to terminal.
 		helpers.DisplayHelp()
 		return
-
 	}
-
 	if *readmeInfo {
-		// Printing readme file in terminal.
 		helpers.DisplayReadme()
 		return
+	}
 
-	} else {
+	// Register HTTP handlers (routes)
+	handlers.Routes()
 
-		// Starting server and handling routes.
+	// Start background goroutine for processing status and error channels
+	go ProcessData()
 
-		handlers.Routes()
+	// Show animated loading spinner while servers are starting
+	helpers.LoadingSpinner()
 
-		// Start a goroutine to process data from the DataChannel.
-		go ProcessData()
-
-		helpers.LoadingSpinner()
-
-
-
+	// WaitGroup to track the lifetime of HTTP and API server goroutines
 	var wg sync.WaitGroup
-	wg.Add(2) // We are starting 2 servers
+	wg.Add(2)
 
-	// Starting the HTTP server
+	// Start both servers concurrently
+	go startHTTPServer(*port, &wg)
+	go startAPIServer(&wg)
+
+	// Handle OS-level interrupts like CTRL+C
+	HandleShutdown()
+
+	// Wait for both servers to shut down
+	wg.Wait()
+
+	// Final log message after shutdown
+	fmt.Print(helpers.Green)
+	log.Println("All servers stopped. Exiting.")
+	fmt.Print(helpers.Reset)
+}
+
+// startHTTPServer starts the main HTTP server and listens for errors or shutdown signals.
+func startHTTPServer(port string, wg *sync.WaitGroup) {
+	defer wg.Done()
+
+	fmt.Print(helpers.Reset + helpers.Yellow)
+	log.Println(">> Initializing HTTP server")
+	fmt.Print(helpers.Reset)
+
+	// Create HTTP server instance
+	server := &http.Server{Addr: ":" + port}
+
+	// Start the HTTP server in a separate goroutine
 	go func() {
-		defer wg.Done()
-
-		// Log a message indicating that the HTTP server is starting
-		fmt.Print(helpers.Yellow)
-		log.Println(">> initializing HTTP server")
-		fmt.Print(helpers.Reset)
-
-		// Setup HTTP server with the ability to listen on a specific port
-		port := flag.String("port", "8080", "Default port will be 8080")
-		flag.Parse()
-
-		// Start HTTP server
-		server := &http.Server{Addr: ":" + *port, Handler: nil}
-
-		go func() {
-			if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-				errorsChannel <- err
-			}
-		}()
-
-		fmt.Print(helpers.BrightGreen + helpers.Bold)
-		log.Println(">> HTTP server is now STARTED!")
-		fmt.Print(helpers.Reset)
-
-
-		// Wait for termination signal to shutdown the HTTP server
-		<-errorsChannel
-
-		fmt.Print(helpers.Yellow)
-		log.Println("Shutting down HTTP server...")
-		fmt.Print(helpers.Reset)
-
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		if err := server.Shutdown(ctx); err != nil {
-			fmt.Print(helpers.Red)
-			log.Fatal("HTTP server shutdown failed:", err)
-			fmt.Print(helpers.Reset)
-		}
-		fmt.Print(helpers.Green)
-		log.Println("HTTP server gracefully stopped.")
-		fmt.Print(helpers.Reset)
-	}()
-
-	// Starting the API resource server
-	go func() {
-		defer wg.Done()
-
-		// Log a message indicating that the API server is starting
-		fmt.Print(helpers.Yellow)
-		log.Println(">> initializing API server")
-		fmt.Print(helpers.Reset)
-
-		// Define the Makefile path
-		makeDir := filepath.Join(".", "api")
-		makefilePath := filepath.Join(makeDir, "Makefile")
-
-		// Check if Makefile exists
-		if _, err := os.Stat(makefilePath); os.IsNotExist(err) {
-			errorsChannel <- err
-			return
-		}
-
-		// Run the Makefile with `make run`
-		cmd = exec.Command("make", "run")
-		cmd.Dir = makeDir
-
-		// This prints API makefile output, uncomment if you want to see it.
-		//cmd.Stdout = os.Stdout
-		//cmd.Stderr = os.Stderr
-
-		// Start the API server
-		if err := cmd.Start(); err != nil {
-			log.Println(">>> API server failed to start >>>")
-			errorsChannel <- err
-			return
-		}
-
-		fmt.Print(helpers.BrightGreen + helpers.Bold)
-		log.Println(">> API server is now STARTED!")
-		fmt.Print(helpers.Reset)
-
-		// Wait for the API server to finish
-		if err := cmd.Wait(); err != nil {
-			fmt.Print(helpers.Red)
-			log.Println("API server exited with error:", err)
-			fmt.Print(helpers.Reset)
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			errorsChannel <- err // Send errors to central error handler
 		}
 	}()
 
-	// Handle OS signals (e.g., CTRL+C)
+	// Log startup success
+	fmt.Print(helpers.BrightGreen + helpers.Bold)
+	log.Println(">> HTTP server is now STARTED!")
+	fmt.Print(helpers.Reset)
+
+	// Wait for shutdown signal
+	<-errorsChannel
+
+	// Begin graceful shutdown
+	fmt.Print(helpers.Yellow)
+	log.Println("Shutting down HTTP server...")
+	fmt.Print(helpers.Reset)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	// Shutdown server with timeout context
+	if err := server.Shutdown(ctx); err != nil {
+		fmt.Print(helpers.Red)
+		log.Fatal("HTTP server shutdown failed:", err)
+		fmt.Print(helpers.Reset)
+	}
+
+	// Confirm shutdown success
+	fmt.Print(helpers.Green)
+	log.Println("HTTP server gracefully stopped.")
+	fmt.Print(helpers.Reset)
+}
+
+// startAPIServer starts an external API server via a Makefile using `make run`.
+func startAPIServer(wg *sync.WaitGroup) {
+	defer wg.Done()
+
+	fmt.Print(helpers.Reset + helpers.Yellow)
+	log.Println(">> Initializing API server")
+	fmt.Print(helpers.Reset)
+
+	// Path to API Makefile
+	makeDir := filepath.Join(".", "api")
+	makefilePath := filepath.Join(makeDir, "Makefile")
+
+	// Ensure Makefile exists
+	if _, err := os.Stat(makefilePath); os.IsNotExist(err) {
+		errorsChannel <- err
+		return
+	}
+
+	// Build the external command
+	cmd = exec.Command("make", "run")
+	cmd.Dir = makeDir
+
+	// Optional: Uncomment to stream output to terminal
+	// cmd.Stdout = os.Stdout
+	// cmd.Stderr = os.Stderr
+
+	// Start the external API server
+	if err := cmd.Start(); err != nil {
+		//log.Println(">>> API server failed to start >>>")
+		errorsChannel <- err
+		return
+	}
+
+	// Log success
+	fmt.Print(helpers.BrightGreen + helpers.Bold)
+	log.Println(">> API server is now STARTED!")
+	fmt.Print(helpers.Reset)
+
+	/* 
+	Wait for API process to exit (blocking)
+	
+	Why the API server exits with signal: terminated ?
+	This is a normal way to stop a subprocess, but:
+		- Go doesn’t gracefully shut down the API process like it does with http.Server.Shutdown(ctx).
+		- The subprocess (your make run command) must handle SIGTERM on its own. If it doesn’t trap the signal and exit cleanly, Go just sees it as “exited due to signal”, which it prints as signal: terminated.
+		- Because the API is third party program, we leave it as it.
+	*/
+	if err := cmd.Wait(); err != nil {
+		fmt.Print(helpers.Red)
+		log.Println("API server exited with error:", err)
+		fmt.Print(helpers.Reset)
+	}
+}
+
+// handleShutdown watches for OS interrupt signals and gracefully stops servers.
+func HandleShutdown() {
 	sigs := make(chan os.Signal, 1)
+
+	// Watch for SIGINT (CTRL+C) or SIGTERM
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 
 	go func() {
 		<-sigs
 
-		fmt.Print(helpers.Red)
-		log.Print("\n\n >>> Received CTRL+C. Stopping servers... >>>\n\n")
-		fmt.Print(helpers.Reset)
+		fmt.Print(helpers.Red + "\n\n")
+		log.Println(">>> Received shutdown signal. Stopping servers... >>>")
+		fmt.Print("\n" + helpers.Reset)
 
-		// Try to stop the API server (if running)
+		// Attempt to stop the API server
 		if cmd != nil && cmd.Process != nil {
 			_ = cmd.Process.Signal(syscall.SIGTERM)
 		}
 
-		// Close the error channel to notify the servers to shut down
+		// Notify HTTP server to shutdown
 		close(errorsChannel)
 	}()
-
-	// Wait for both servers to complete
-	wg.Wait()
-	fmt.Print(helpers.Green)
-	log.Println("All servers stopped. Exiting.\n")
-	fmt.Print(helpers.Reset)
-	}
 }

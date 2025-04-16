@@ -4,30 +4,19 @@ import (
 	"cars/helpers"
 	"fmt"
 	"log"
-	"os"
 )
 
+// ProcessData listens on three global channels and logs or exits based on the type of data.
 func ProcessData() {
-
-	for errorData := range errorsChannel {
-
-		if errorData != nil {
-			fmt.Print(helpers.Red)
-			log.Print(errorData)
+	// Handle errors from any server
+	for err := range errorsChannel {
+		if err != nil {
+			fmt.Println(helpers.Red + "ERROR > ")
+			log.Println(err)
 			fmt.Println(helpers.Reset)
-			os.Exit(1)
+			return
 		}
 	}
-
-	for succesData := range succesChannel {
-
-		if succesData != "" {
-			fmt.Print(helpers.BrightGreen)
-			log.Print(succesData)
-			fmt.Println(helpers.Reset)
-		}
-	}
-
 
 
 	// Start a loop that reads data from the DataChannel.
