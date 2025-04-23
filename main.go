@@ -85,6 +85,7 @@ func startHTTPServer(port string, wg *sync.WaitGroup) {
 
 	// Create HTTP server instance
 	server := &http.Server{Addr: ":" + port}
+
 	// Start the HTTP server in a separate goroutine
 	go func() {
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -149,7 +150,6 @@ func startAPIServer(wg *sync.WaitGroup) {
 
 	// Start the external API server
 	if err := cmd.Start(); err != nil {
-		//log.Println(">>> API server failed to start >>>")
 		errorsChannel <- err
 		return
 	}
