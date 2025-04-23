@@ -127,6 +127,7 @@ p {
     font-size: 1.2rem;
     cursor: pointer;
     transition: var(--transition);
+    text-decoration: none;
 }
 
 .search-button:hover {
@@ -197,6 +198,7 @@ select:focus, input:focus {
     transition: var(--transition);
     font-size: 0.95rem;
     font-weight: 500;
+    text-decoration: none;
 }
 
 .button:hover {
@@ -432,6 +434,11 @@ footer p {
     background-color: #d4edda;
     color: #155724;
     border-left: 4px solid #28a745;
+}
+.notification.error {
+    background-color: #d4edda;
+    color: #571515;
+    border-left: 4px solid #a72828;
 }
 
 .notification i {

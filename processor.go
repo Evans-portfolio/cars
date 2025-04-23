@@ -2,12 +2,23 @@ package main
 
 import (
 	"cars/helpers"
+	"cars/handlers"
 	"fmt"
 	"log"
 )
 
 // ProcessData listens on three global channels and logs or exits based on the type of data.
 func ProcessData() {
+
+	for status := range handlers.HandlerStatusChannel {
+		if status != "" {
+			fmt.Print(helpers.Yellow)
+			log.Println(status)
+			fmt.Print(helpers.Reset)
+		}
+	}
+
+
 	// Handle errors from any server
 	for err := range errorsChannel {
 		if err != nil {
@@ -17,11 +28,24 @@ func ProcessData() {
 			return
 		}
 	}
+/*
+	if handlers.HandlerErrorChannel != nil {
+		httpStatusPrinter(handlers.HandlerErrorChannel)
+	}
+	if HttpStatusChannel != nil {
+		httpStatusPrinter(HttpStatusChannel)
+	}
+*/
 
 
+
+}
+
+/*
+func httpStatusPrinter(rangeData chan int) {
 	// Start a loop that reads data from the DataChannel.
 	// The loop continues as long as there is data available in the channel.
-	for data := range HttpStatusChannel {
+	for data := range rangeData {
 
 		// Check if the received data (HTTP status code) is 200 (OK) or 202 (Accepted).
 		if data == 200 || data == 202 {
@@ -40,4 +64,4 @@ func ProcessData() {
 
 		}
 	}
-}
+}*/

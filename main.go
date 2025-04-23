@@ -18,8 +18,6 @@ import (
 )
 
 var (
-	// Channel for sending HTTP status codes for logging and diagnostics
-	HttpStatusChannel = make(chan int)
 
 	// Channel for reporting server errors
 	errorsChannel = make(chan error)
@@ -61,6 +59,7 @@ func main() {
 	wg.Add(2)
 
 	// Start both servers concurrently
+	fmt.Println(helpers.Green + "------------------------------------------------------------------------------------" + helpers.Reset)
 	go startHTTPServer(*port, &wg)
 	go startAPIServer(&wg)
 
@@ -73,7 +72,7 @@ func main() {
 	// Final log message after shutdown
 	fmt.Print(helpers.Green)
 	log.Println("All servers stopped. Exiting.")
-	fmt.Print(helpers.Reset)
+	fmt.Println(helpers.Green + "------------------------------------------------------------------------------------" + helpers.Reset)
 }
 
 // startHTTPServer starts the main HTTP server and listens for errors or shutdown signals.
@@ -86,7 +85,6 @@ func startHTTPServer(port string, wg *sync.WaitGroup) {
 
 	// Create HTTP server instance
 	server := &http.Server{Addr: ":" + port}
-
 	// Start the HTTP server in a separate goroutine
 	go func() {
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -199,4 +197,5 @@ func HandleShutdown() {
 		// Notify HTTP server to shutdown
 		close(errorsChannel)
 	}()
+	
 }

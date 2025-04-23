@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"os"
 	"time"
+	"log"
+	"net/http"
+	"text/template" // Import text/template for parsing and executing HTML templates.
 )
 
 
@@ -63,4 +66,47 @@ func LoadingSpinner() {
 		time.Sleep(50 * time.Millisecond)                      // Pause for 50ms
 	}
 	fmt.Printf("\r            \n") // Clear spinner and print final message
+}
+
+
+
+// Function to handle errors and render the error.html page.
+func RenderErrorPage(w http.ResponseWriter, statusCode int, errorMsg string) {
+
+	// Set the HTTP status code in the response writer.
+	w.WriteHeader(statusCode)
+
+	// Map the status code to a human-readable status text.
+	// If the status code is not recognized, use "Unknown Error".
+	statusText := http.StatusText(statusCode)
+	if statusText == "" {
+			statusText = "Unknown Error"
+	}
+
+	// Fill the PageData struct with error information to be passed to the template.
+	data := PageData{
+			Title:      DefaultPageData.Title,    // Use default title.
+			Message:    DefaultPageData.Message,  // Use default message.
+			StatusCode: statusCode,              // Store the HTTP status code.
+			StatusText: statusText,              // Store the human-readable status text.
+			ErrorMsg:   errorMsg,                // Store the custom error message.
+	}
+
+	// Load and parse the error.html template file.
+	tmpl, err := template.ParseFiles("static/error.html")
+	if err != nil {
+
+			// If there's an error loading the template, log it and send a generic 500 error.
+			log.Println("Error loading template:", err)
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+	}
+
+	// Execute the template, applying the data to the template and writing the result to the response writer.
+	if err := tmpl.Execute(w, data); err != nil {
+		
+			// If there's an error executing the template, log it and send a generic 500 error.
+			log.Println("Error executing template:", err)
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+	}
 }

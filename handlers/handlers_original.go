@@ -722,4 +722,5 @@ func generateRecommendations(allCars []ExtendedCarModel, preferences map[int]boo
 	}
 	
 	return recommendations
-}*/
+}
+*/
