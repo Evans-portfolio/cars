@@ -157,9 +157,9 @@
                 <h2>Car Models {{if .FilteredCount}}({{.FilteredCount}} of {{.TotalCars}}){{end}}</h2>
                 <div class="view-options">
                     <a href="/?view=grid" class="button" style="text-decoration: none;"><i
-                            class="fas fa-th"></i>Grid</a>
+                            class="fas fa-th"></i> Grid</a>
                     <a href="/?view=list" class="button" style="text-decoration: none;"><i
-                            class="fas fa-list"></i>List</a>
+                            class="fas fa-list"></i> List</a>
                 </div>
             </div>
 
@@ -182,7 +182,7 @@
 
 
 
-                        <div class="car-actions">
+                       <!-- <div class="car-actions">
                             <form method="POST" action="/toggle-compare">
                                 <input type="hidden" name="id" value="{{.ID}}">
                                 {{if .IsSelected}}
@@ -192,8 +192,25 @@
                                 <button type="submit" class="button">Add to Compare</button>
                                 {{end}}
                             </form>
-                            <a href="/view-car?id={{.ID}}" class="button">View Details</a>
+                            <a href="/car-detail?id={{.ID}}" class="button">View Details</a>
+                        </div>-->
+
+                        
+                        <div class="car-actions">
+                            {{if .IsSelected}}
+                                <a href="/toggle-compare?id={{.ID}}&action=remove" class="button">Remove from Compare</a>
+                            {{else}}
+                                <a href="/toggle-compare?id={{.ID}}&action=add" class="button">Add to Compare</a>
+                            {{end}}
+                            <a href="/car-detail?id={{.ID}}" class="button">View Details</a>
                         </div>
+
+
+
+
+
+
+
                     </div>
                 </div>
 

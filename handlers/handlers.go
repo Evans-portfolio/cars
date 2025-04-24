@@ -71,6 +71,8 @@ type ExtendedCarModel struct {
 	CategoryName     string // Human-readable name of the category.
 	IsSelected       bool   // Flag indicating if the car is selected for comparison.
 	ImageURL         string // Full URL to the car's image.
+	Country			 string // Manufacturers origin country.
+	FoundingYear	 int	// Manufacturers founding year.
 }
 
 // Generic fetchData function for any data type from API
@@ -111,7 +113,9 @@ func enrichCar(car CarModels, manufacturers []Manufacturer, categories []Categor
 	// Look up manufacturer name
 	for _, m := range manufacturers { // Iterate over the list of manufacturers.
 		if m.ID == car.ManufacturerID { // Check if the manufacturer's ID matches the car's ManufacturerID.
-			enhanced.ManufacturerName = m.Name // Assign the manufacturer's name to the enhanced car model.
+			enhanced.ManufacturerName = m.Name		// Assign the manufacturer's name to the enhanced car model.
+			enhanced.Country = m.Country			// Assing the manufacturer's country to the enhanced car model.
+			enhanced.FoundingYear = m.FoundingYear	// Assing the manufacturer's founding year to the enhanced car model.
 			break                              // Exit the loop once a match is found.
 		}
 	}
@@ -295,7 +299,62 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 }
+func ToggleCompareHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Invalid method", http.StatusMethodNotAllowed)
+		return
+	}
 
+	// Read query parameters instead of form data
+	carIDStr := r.URL.Query().Get("id")
+	action := r.URL.Query().Get("action")
+
+	carID, err := strconv.Atoi(carIDStr)
+	if err != nil {
+		helpers.RenderErrorPage(w, http.StatusBadRequest, "Invalid car ID")
+		HandlerErrorChannel <- http.StatusBadRequest
+		return
+	}
+
+	msg := fmt.Sprintf("ToggleCompareHandler: carID = %d, action = %s", carID, action)
+	HandlerStatusChannel <- msg
+
+	selectedCars, _ := getSelectedCarsFromCookie(r)
+
+	msg = fmt.Sprintf("Before toggle, selected: %v", selectedCars)
+	HandlerStatusChannel <- msg
+
+	if _, exists := selectedCars[carID]; exists {
+		delete(selectedCars, carID)
+	} else if action == "add" {
+		if len(selectedCars) >= 7 {
+			errorMsg := "Can only compare up to 7 cars"
+			helpers.RenderErrorPage(w, http.StatusBadRequest, errorMsg)
+			HandlerErrorChannel <- http.StatusBadRequest
+			return
+		}
+		cars, _ := fetchData[CarModels](CARS_ENDPOINT)
+		manufacturers, _ := fetchData[Manufacturer](MANUFACTURERS_ENDPOINT)
+		categories, _ := fetchData[Category](CATEGORIES_ENDPOINT)
+
+		for _, car := range cars {
+			if car.ID == carID {
+				selectedCars[carID] = enrichCar(car, manufacturers, categories, selectedCars)
+				break
+			}
+		}
+	}
+
+	// Save the updated selection
+	saveSelectedCarsToCookie(w, selectedCars)
+
+	// Redirect back to the referring page or a default view
+	http.Redirect(w, r, r.Referer(), http.StatusSeeOther)
+}
+
+
+
+/*
 func ToggleCompareHandler(w http.ResponseWriter, r *http.Request) {
 
 	r.ParseForm()                               // Parse the form data from the request.
@@ -313,8 +372,8 @@ func ToggleCompareHandler(w http.ResponseWriter, r *http.Request) {
 	if _, exists := selectedCars[carID]; exists { // Check if the car is already in the selected cars map.
 		delete(selectedCars, carID) // If it exists, remove it (toggle off).
 	} else if action == "add" { // If the car is not selected and the action is "add".
-		if len(selectedCars) >= 5 { // Check if the maximum number of cars for comparison (5) has been reached.
-			errorMsg = "Can only compare up to 5 cars"
+		if len(selectedCars) >= 7 { // Check if the maximum number of cars for comparison (5) has been reached.
+			errorMsg = "Can only compare up to 7 cars"
 			helpers.RenderErrorPage(w, http.StatusBadRequest, errorMsg)
 			HandlerErrorChannel <- http.StatusBadRequest
 			return
@@ -337,10 +396,10 @@ func ToggleCompareHandler(w http.ResponseWriter, r *http.Request) {
 	HandlerStatusChannel <- msg // Send a status message showing the selected cars after the toggle.
 
 	http.Redirect(w, r, "/", http.StatusSeeOther) // Redirect the user back to the homepage.
-}
+}*/
 
 // ViewCarHandler shows a single car's detail (currently unused)
-func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
+/*func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
 	carID, _ := strconv.Atoi(r.URL.Query().Get("id"))                   // Get the car ID from the query parameters.
 	cars, _ := fetchData[CarModels](CARS_ENDPOINT)                      // Fetch all car models.
 	manufacturers, _ := fetchData[Manufacturer](MANUFACTURERS_ENDPOINT) // Fetch all manufacturers.
@@ -364,7 +423,56 @@ func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
 
 	tmpl := template.Must(template.ParseFiles("static/index.html")) // Parse the HTML template file (currently using the index template).
 	tmpl.Execute(w, foundCar)                                       // Execute the template with the found car data.
+}*/
+
+
+func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
+    // Get the car ID from the URL query
+    carIDStr := r.URL.Query().Get("id")
+    carID, err := strconv.Atoi(carIDStr)
+    if err != nil {
+        http.Error(w, "Invalid car ID", http.StatusBadRequest)
+        return
+    }
+
+    // Fetch all cars and find the one with the matching ID
+    cars, err := fetchData[CarModels](CARS_ENDPOINT)
+    if err != nil {
+        http.Error(w, "Failed to fetch car data", http.StatusInternalServerError)
+        return
+    }
+
+    manufacturers, _ := fetchData[Manufacturer](MANUFACTURERS_ENDPOINT)
+    categories, _ := fetchData[Category](CATEGORIES_ENDPOINT)
+
+    var selectedCar ExtendedCarModel
+    found := false
+    for _, car := range cars {
+        if car.ID == carID {
+            selectedCar = enrichCar(car, manufacturers, categories, nil)
+            found = true
+            break
+        }
+    }
+
+    if !found {
+        http.Error(w, "Car not found", http.StatusNotFound)
+        return
+    }
+
+    tmpl := template.Must(template.ParseFiles("static/car-detail.html"))
+    data := map[string]interface{}{
+        "Car": selectedCar,
+    }
+
+    err = tmpl.Execute(w, data)
+    if err != nil {
+        http.Error(w, "Failed to render page", http.StatusInternalServerError)
+    }
 }
+
+
+
 
 func ClearCompareHandler(w http.ResponseWriter, r *http.Request) {
 
