@@ -27,5 +27,7 @@ func Routes() {
 		// Send an HTTP 404 Not Found response.
 		http.NotFound(w, r) // Response 404 so that the browser does not make a useless request again
 	})
+	http.HandleFunc("/remove-filter", RemoveFilterHandler)
+
 
 }

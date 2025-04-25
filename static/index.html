@@ -7,6 +7,121 @@
     <title>{{.PageData.Title}}</title>
     <link rel="stylesheet" href="/static/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .active-filters-container {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+        }
+
+        .active-filters-container h4 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .active-filters-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 10px 0;
+        }
+
+        .active-filters-list li {
+            display: inline-block;
+            background-color: #e0e0e0;
+            padding: 5px 10px;
+            border-radius: 15px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            color: #555;
+        }
+
+        .active-filters-list li .remove-filter-link {
+            margin-left: 8px;
+            color: #c00;
+            text-decoration: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .active-filters-list li .remove-filter-link:hover {
+            color: #f00;
+        }
+
+        .clear-all-filters-link {
+            display: inline-block;
+            margin-top: 10px;
+            color: #c00;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9em;
+            padding: 5px 10px;
+            border: 1px solid #c00;
+            border-radius: 4px;
+        }
+
+        .clear-all-filters-link:hover {
+            background-color: #c00;
+            color: white;
+        }
+
+        .filters-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        select[multiple] {
+            min-height: 100px;
+            background-color: white;
+            border: 1px solid #ccc;
+        }
+
+        .filter-group {
+            margin-bottom: 15px;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+
+        .compare-bar .button,
+        .compare-bar .buttonRed {
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .close-button {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            line-height: 18px;
+            text-align: center;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .close-button a {
+            text-decoration: none;
+            color: inherit;
+            display: block;
+
+        }
+    </style>
 </head>
 
 <body>
@@ -14,221 +129,249 @@
         <div class="overlay"></div>
         <div class="hero-content">
             <h1>Cars Viewer</h1>
-            <p>This is server-fix {{.PageData.Message}}</p>
+            <p>{{.PageData.Message}}</p>
             <form action="/" method="GET" class="search-container">
                 <input type="text" id="hero-search" name="search" placeholder="Search for car models, manufacturers..."
-                    value="{{.SearchQuery}}">
+                    value="{{.ActiveFilters.Search}}">
                 <button type="submit" class="search-button"><i class="fas fa-search"></i></button>
 
-                <!-- Preserve other filters when searching -->
-                {{if .ManufacturerFilter}}<input type="hidden" na me="manufacturer"
-                    value="{{.ManufacturerFilter}}">{{end}}
-                {{if .CategoryFilter}}<input type="hidden" name="category" value="{{.CategoryFilter}}">{{end}}
-                {{if .YearFilter}}<input type="hidden" name="year" value="{{.YearFilter}}">{{end}}
-                {{if .TransmissionFilter}}<input type="hidden" name="transmission"
-                    value="{{.TransmissionFilter}}">{{end}}
-                {{if .DrivetrainFilter}}<input type="hidden" name="drivetrain" value="{{.DrivetrainFilter}}">{{end}}
-                {{if .ViewMode}}<input type="hidden" name="view" value="{{.ViewMode}}">{{end}}
+                {{ $active := .ActiveFilters }}
+                {{ range $manuId := $active.Manufacturers }}<input type="hidden" name="manufacturer"
+                    value="{{ $manuId }}">{{ end }}
+                {{ range $catId := $active.Categories }}<input type="hidden" name="category" value="{{ $catId }}">{{ end
+                }}
+                {{ range $year := $active.Years }}<input type="hidden" name="year" value="{{ $year }}">{{ end }}
+                {{ range $trans := $active.Transmissions }}<input type="hidden" name="transmission"
+                    value="{{ $trans }}">{{ end }}
+                {{ range $drive := $active.Drivetrains }}<input type="hidden" name="drivetrain" value="{{ $drive }}">{{
+                end }}
+                {{ if .ViewMode }}<input type="hidden" name="view" value="{{.ViewMode}}">{{ end }}
             </form>
         </div>
     </div>
 
     <main class="container">
-        {{if .ShowMessage}}
-        <div class="notification success">
-            <i class="fas fa-check-circle"></i>
-            {{if .ViewedCarName}}
-            <span>Added {{.ViewedCarName}} to your preferences. We'll use this to improve your
-                recommendations.</span>
-            {{else}}
-            <span>Added car to your preferences. We'll use this to improve your recommendations.</span>
-            {{end}}
-            <button class="close-notification" onclick="this.parentElement.style.display='none'"><i
-                    class="fas fa-times"></i></button>
-        </div>
-        {{end}}
+        {{ if or $active.Search $active.Manufacturers $active.Categories $active.Years $active.Transmissions
+        $active.Drivetrains }}
 
         <section id="filters">
+            <div class="active-filters-container">
+                <h2>Active Filters:</h2>
+                {{ $active := .ActiveFilters }}
+                {{ $manufacturers := .Manufacturers }}
+                {{ $categories := .Categories }}
+
+                {{ if or $active.Search $active.Manufacturers $active.Categories $active.Years $active.Transmissions
+                $active.Drivetrains }}
+                <ul class="active-filters-list">
+                    {{ if $active.Search }}
+                    <li>
+                        Search: "{{ $active.Search }}"
+                        <a href="/remove-filter?type=search" class="remove-filter-link">[x]</a>
+                    </li>
+                    {{ end }}
+
+                    {{ range $manuId := $active.Manufacturers }}
+                    <li>
+                        Manufacturer: {{ getManufacturerName $manuId $manufacturers }}
+                        <a href="/remove-filter?type=manufacturer&value={{ $manuId }}"
+                            class="remove-filter-link">[x]</a>
+                    </li>
+                    {{ end }}
+
+                    {{ range $catId := $active.Categories }}
+                    <li>
+                        Category: {{ getCategoryName $catId $categories }}
+                        <a href="/remove-filter?type=category&value={{ $catId }}" class="remove-filter-link">[x]</a>
+                    </li>
+                    {{ end }}
+
+                    {{ range $year := $active.Years }}
+                    <li>
+                        Year: {{ $year }}
+                        <a href="/remove-filter?type=year&value={{ $year }}" class="remove-filter-link">[x]</a>
+                    </li>
+                    {{ end }}
+
+                    {{ range $trans := $active.Transmissions }}
+                    <li>
+                        Transmission: {{ $trans }}
+                        <a href="/remove-filter?type=transmission&value={{ $trans }}" class="remove-filter-link">[x]</a>
+                    </li>
+                    {{ end }}
+
+                    {{ range $drive := $active.Drivetrains }}
+                    <li>
+                        Drivetrain: {{ $drive }}
+                        <a href="/remove-filter?type=drivetrain&value={{ $drive }}" class="remove-filter-link">[x]</a>
+                    </li>
+                    {{ end }}
+                </ul>
+                <a href="/remove-filter?type=all" class="clear-all-filters-link">Clear All Filters</a>
+                {{ else }}
+                <p>No active filters.</p>
+                {{ end }}
+            </div>
+            {{end}}
+
             <div class="filters-header">
                 <h2>Filters</h2>
-                <a href="/" class="button">Clear Filters</a>
             </div>
 
-            <form method="GET" class="filters">
+            <form method="GET" action="/" class="filters">
 
                 <div class="filter-container">
                     <div class="filter-group">
                         <label for="manufacturer">Manufacturer</label>
-                        <select name="manufacturer" id="manufacturer">
-                            <option value="">All Manufacturers</option>
-                            {{range .Manufacturers}}
-                            <option value="{{.ID}}">{{.Name}}</option>
-                            {{end}}
+                        <select name="manufacturer" id="manufacturer" multiple>
+                            {{ range .Manufacturers }}
+                            <option value="{{.ID}}" {{ if isFilterSelected $.ActiveFilters.Manufacturers (printf "%d"
+                                .ID) }}selected{{ end }}>
+                                {{.Name}}
+                            </option>
+                            {{ end }}
                         </select>
                     </div>
-
-
 
                     <div class="filter-group">
                         <label for="category">Type</label>
-                        <select name="category" id="category">
-                            <option value="">All Categories</option>
-                            {{range .Categories}}
-                            <option value="{{.ID}}">{{.Name}}</option>
-                            {{end}}
+                        <select name="category" id="category" multiple>
+                            {{ range .Categories }}
+                            <option value="{{.ID}}" {{ if isFilterSelected $.ActiveFilters.Categories (printf "%d" .ID)
+                                }}selected{{ end }}>
+                                {{.Name}}
+                            </option>
+                            {{ end }}
                         </select>
                     </div>
-
-
 
                     <div class="filter-group">
                         <label for="year">Year</label>
-                        <select name="year" id="year">
-                            <option value="">Any Year</option>
-                            {{range .Years}}
-                            <option value="{{.}}">{{.}}</option>
-                            {{end}}
+                        <select name="year" id="year" multiple>
+                            {{ range .Years }}
+                            <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Years (printf "%d" .)
+                                }}selected{{ end }}>
+                                {{.}}
+                            </option>
+                            {{ end }}
                         </select>
                     </div>
-
-
 
                     <div class="filter-group">
                         <label for="transmission">Transmission</label>
-                        <select name="transmission" id="transmission">
-                            <option value="">Any Transmission</option>
-                            <option value="Manual">Manual</option>
-                            <option value="Automatic">Automatic</option>
+                        <select name="transmission" id="transmission" multiple>
+                            {{ range .AllTransmissions }}
+                            <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Transmissions . }}selected{{
+                                end }}>
+                                {{.}}
+                            </option>
+                            {{ end }}
                         </select>
                     </div>
-
-
 
                     <div class="filter-group">
                         <label for="drivetrain">Drivetrain</label>
-                        <select name="drivetrain" id="drivetrain">
-                            <option value="">Any Drivetrain</option>
-                            <option value="FWD">FWD</option>
-                            <option value="RWD">RWD</option>
-                            <option value="AWD">AWD</option>
+                        <select name="drivetrain" id="drivetrain" multiple>
+                            {{ range .AllDrivetrains }}
+                            <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Drivetrains . }}selected{{ end
+                                }}>
+                                {{.}} </option>
+                            {{ end }}
                         </select>
                     </div>
                 </div>
 
-                <input type="submit" value="Filter">
+                <input type="hidden" name="view" value="{{ .ViewMode }}">
+
+                <input type="submit" value="Apply Filters" class="button">
 
             </form>
-
         </section>
 
-        {{if .SelectedCars}}
+        {{ if .SelectedCars }}
         <section id="cars-in-compare">
-
             <div class="compare-bar">
-                <h2>Cars to selected for compare: </h2>
-
-                {{range $id, $car := .SelectedCars}}
-
-                <div style="display:inline-block; margin-right:10px;">
-                    <strong>{{$car.Name}}</strong>
-                    <br>
-                    <img src="{{$car.ImageURL}}" width="100">
+                <h2>Cars selected for compare: </h2>
+                {{ range $id, $car := .SelectedCars }}
+                <div
+                    style="display:inline-block; margin-right:10px; position: relative; text-align: center; vertical-align: top; margin-bottom: 10px;">
+                    <strong>{{$car.Name}}</strong><br>
+                    <img src="{{$car.ImageURL}}" width="100" style="display: block; margin: 5px auto;">
+                    <button class="close-button">
+                        <a href="/toggle-compare?id={{$car.ID}}&action=remove"
+                            style="text-decoration: none; color: inherit;">&times;</a>
+                    </button>
                 </div>
-
-                {{end}}
-
+                {{ end }}
                 <br />
                 <br />
-
                 <a href="/compare" class="button" style="text-decoration: none;">Compare Cars ({{len
                     .SelectedCars}})</a>
-
-                {{if gt (len .SelectedCars) 0}}
-                <a href="/clear-compare" class="button">Clear Comparison</a>
-                {{end}}
-
+                {{ if gt (len .SelectedCars) 0 }}
+                <a href="/clear-compare" class="buttonRed" style="text-decoration: none;">Clear Comparison</a>
+                {{ end }}
             </div>
-
         </section>
-        {{end}}
+        {{ end }}
+
 
         <section id="car-list">
             <div class="header-actions">
-                <h2>Car Models {{if .FilteredCount}}({{.FilteredCount}} of {{.TotalCars}}){{end}}</h2>
+                <h2>Car Models</h2>
                 <div class="view-options">
-                    <a href="/?view=grid" class="button" style="text-decoration: none;"><i
-                            class="fas fa-th"></i> Grid</a>
-                    <a href="/?view=list" class="button" style="text-decoration: none;"><i
-                            class="fas fa-list"></i> List</a>
+                    <a href="/?view=grid" class="button {{if eq .ViewMode " grid"}}active{{end}}"
+                        style="text-decoration: none;">
+                        <i class="fas fa-th"></i> Grid
+                    </a>
+                    <a href="/?view=list" class="button {{if eq .ViewMode " list"}}active{{end}}"
+                        style="text-decoration: none;">
+                        <i class="fas fa-list"></i> List
+                    </a>
                 </div>
             </div>
 
             <div id="cars-container" class="{{if .ViewMode}}{{.ViewMode}}{{else}}grid{{end}}-view">
-                {{if .Cars}}
-                {{range .Cars}}
+                {{ if .Cars }}
+                {{ range .Cars }}
                 <div class="car-card" data-id="{{.ID}}">
                     <img src="{{.ImageURL}}" alt="{{.Name}}" class="car-image"
-                        onerror="this.src='/static/images/placeholder.svg'">
+                        onerror="this.onerror=null; this.src='/static/images/placeholder.svg';">
                     <div class="car-details">
                         <div class="car-name">{{.Name}}</div>
-                        <div class="car-info">{{.ManufacturerName}} • {{.CategoryName}} • {{.Year}}</div>
-                        <div class="car-specs">
-                            <div class="car-specs"><span>Engine:</span> {{.Specifications.Engine}}</div>
-                            <div class="car-specs"><span>HP:</span> {{.Specifications.Horsepower}}</div>
-                            <div class="car-specs"><span>Transmission:</span> {{.Specifications.Transmission}}</div>
-                            <div class="car-specs"><span>Drivetrain:</span> {{.Specifications.Drivetrain}}</div>
+                        <div class="car-info">
+                            <ul style="margin-left: 20px; padding-left: 0; list-style: disc;"> {{/* Parannettu listan
+                                tyyliä */}}
+                                <li>{{.ManufacturerName}}</li> {{/* Lisätty valmistaja */}}
+                                <li>{{.Year}}</li>
+                                <li>{{.Specifications.Engine}}</li>
+                                <li>{{.CategoryName}}</li>
+                                <li>{{.Specifications.Transmission}}</li>
+                                <li>{{.Specifications.Drivetrain}}</li> {{/* Lisätty Drivetrain */}}
+                            </ul>
                         </div>
-
-
-
-
-                       <!-- <div class="car-actions">
-                            <form method="POST" action="/toggle-compare">
-                                <input type="hidden" name="id" value="{{.ID}}">
-                                {{if .IsSelected}}
-                                <button type="submit" class="button">Remove from Compare</button>
-                                {{else}}
-                                <input type="hidden" name="action" value="add">
-                                <button type="submit" class="button">Add to Compare</button>
-                                {{end}}
-                            </form>
-                            <a href="/car-detail?id={{.ID}}" class="button">View Details</a>
-                        </div>-->
-
-                        
                         <div class="car-actions">
-                            {{if .IsSelected}}
-                                <a href="/toggle-compare?id={{.ID}}&action=remove" class="button">Remove from Compare</a>
-                            {{else}}
-                                <a href="/toggle-compare?id={{.ID}}&action=add" class="button">Add to Compare</a>
-                            {{end}}
-                            <a href="/car-detail?id={{.ID}}" class="button">View Details</a>
+                            {{ if .IsSelected }}
+                            <a href="/toggle-compare?id={{.ID}}&action=remove" class="buttonRed">Remove Compare</a>
+                            {{ else }}
+                            <a href="/toggle-compare?id={{.ID}}&action=add" class="buttonGreen">Add to Compare</a>
+                            {{ end }}
+                            <a href="/view?id={{.ID}}" class="button">View Details</a> {{/* Korjattu linkki /view */}}
                         </div>
-
-
-
-
-
-
-
                     </div>
                 </div>
-
-
-                {{end}}
-                {{else}}
-                <div class="no-results">No cars match your search criteria.</div>
-                {{end}}
+                {{ end }}
+                {{ else }}
+                <div class="no-results">No cars match your filter criteria.</div>
+                {{ end }}
             </div>
         </section>
-
     </main>
+
     <footer>
         <div class="container">
             <p>&copy; 2025 Cars Viewer. All rights reserved.</p>
         </div>
     </footer>
-
 </body>
 
 </html>

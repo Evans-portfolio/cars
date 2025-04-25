@@ -9,6 +9,8 @@
     --primary-color: #2c3e50;
     --secondary-color: #3498db;
     --accent-color: #e74c3c;
+    --okay-color: #509e5b;
+    --not-okay-color: #e74c3c;
     --light-gray: #f8f9fa;
     --medium-gray: #e0e0e0;
     --dark-gray: #777;
@@ -209,6 +211,24 @@ select:focus, input:focus {
 .button.active {
     background-color: var(--primary-color);
 }
+
+.close-button {
+    position: absolute;
+    border-radius: 6px;
+    top: -10;
+    right: 0;
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    background-color: var(--not-okay-color);
+  }
+  
+  .close-button:hover {
+    color: white;
+  }
 
 /* Header actions */
 .header-actions {

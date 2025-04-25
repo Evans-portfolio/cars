@@ -1,311 +1,499 @@
 package handlers
 
 import (
-	"cars/helpers"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"cars/helpers" // Oletan, että tämä sisältää virhesivun renderöinnin
 )
 
-// Overall program status channel for logging and diagnostics
+// --- Globaalit muuttujat ja vakiot ---
+
+// HandlerStatusChannel välittää ohjelman tilatietoja lokitusta ja diagnostiikkaa varten.
 var HandlerStatusChannel = make(chan string)
+
+// HandlerErrorChannel välittää HTTP-virhekoodit.
 var HandlerErrorChannel = make(chan int)
 
-var errorMsg string // Variable to store error messages.
-
-// API endpoints for fetching car-related data
+// API-päätepisteet ulkoisen rajapinnan dataa varten.
 const (
-	API_BASE_URL           = "http://localhost:3000/api" // Base URL of the external API.
-	CARS_ENDPOINT          = "/models"                   // Endpoint for fetching car models.
-	MANUFACTURERS_ENDPOINT = "/manufacturers"            // Endpoint for fetching car manufacturers.
-	CATEGORIES_ENDPOINT    = "/categories"               // Endpoint for fetching car categories.
-	IMAGES_ENDPOINT        = "/images"                   // Endpoint for fetching car images.
+	APIBaseURL            = "http://localhost:3000/api" // Ulkoisen API:n perus-URL.
+	CarsEndpoint          = "/models"                   // Autojen mallien päätepiste.
+	ManufacturersEndpoint = "/manufacturers"            // Autonvalmistajien päätepiste.
+	CategoriesEndpoint    = "/categories"               // Autojen kategorioiden päätepiste.
+	ImagesEndpoint        = "/images"                   // Autojen kuvien päätepiste.
 )
 
-// CarModels represents the structure of a car model from the API
-// Includes basic info and nested specifications
+// --- Tietorakenteet (Structs) ---
+
+// CarModels kuvaa automallin rakennetta API:sta saatavassa muodossa.
+// Sisältää perustiedot ja sisäkkäisen spesifikaatio-osan.
 type CarModels struct {
-	ID             int      `json:"id"`             // Unique identifier for the car model.
-	Name           string   `json:"name"`           // Name of the car model.
-	ManufacturerID int      `json:"manufacturerId"` // Foreign key linking to the Manufacturer.ID.
-	CategoryID     int      `json:"categoryId"`     // Foreign key linking to the Category.ID.
-	Year           int      `json:"year"`           // Manufacturing year of the car model.
-	Specifications struct { // Nested struct to hold car specifications.
-		Engine       string `json:"engine"`       // Engine type of the car.
-		Horsepower   int    `json:"horsepower"`   // Horsepower of the car's engine.
-		Transmission string `json:"transmission"` // Transmission type (e.g., Automatic, Manual).
-		Drivetrain   string `json:"drivetrain"`   // Drivetrain type (e.g., FWD, RWD, AWD).
+	ID             int      `json:"id"`             // Auton mallin yksilöllinen tunniste.
+	Name           string   `json:"name"`           // Auton mallin nimi.
+	ManufacturerID int      `json:"manufacturerId"` // Viite valmistajaan (Manufacturer.ID).
+	CategoryID     int      `json:"categoryId"`     // Viite kategoriaan (Category.ID).
+	Year           int      `json:"year"`           // Auton mallin valmistusvuosi.
+	Specifications struct { // Auton tekniset tiedot.
+		Engine       string `json:"engine"`       // Moottorin tyyppi.
+		Horsepower   int    `json:"horsepower"`   // Moottorin teho (hevosvoimina).
+		Transmission string `json:"transmission"` // Vaihteiston tyyppi (esim. Automaatti, Manuaali).
+		Drivetrain   string `json:"drivetrain"`   // Vetotapa (esim. Etuveto, Takaveto, Neliveto).
 	} `json:"specifications"`
-	Image string `json:"image"` // Filename or path to the car's image.
+	Image string `json:"image"` // Auton kuvan tiedostonimi tai polku.
 }
 
-// Manufacturer represents a car manufacturer from the API
-// Used to show human-readable names
+// Manufacturer kuvaa autonvalmistajaa API:sta saatavassa muodossa.
+// Käytetään ihmisluettavien nimien näyttämiseen.
 type Manufacturer struct {
-	ID           int    `json:"id"`           // Unique identifier for the manufacturer.
-	Name         string `json:"name"`         // Name of the car manufacturer.
-	Country      string `json:"country"`      // Country where the manufacturer is based.
-	FoundingYear int    `json:"foundingYear"` // Year the manufacturer was founded.
+	ID           int    `json:"id"`           // Valmistajan yksilöllinen tunniste.
+	Name         string `json:"name"`         // Valmistajan nimi.
+	Country      string `json:"country"`      // Valmistajan kotimaa.
+	FoundingYear int    `json:"foundingYear"` // Valmistajan perustamisvuosi.
 }
 
-// Category represents a vehicle category/type from the API
-// E.g., SUV, Sedan, Truck, etc.
+// Category kuvaa ajoneuvon kategoriaa/tyyppiä API:sta saatavassa muodossa.
+// Esim. SUV, Sedan, Truck jne.
 type Category struct {
-	ID   int    `json:"id"`   // Unique identifier for the category.
-	Name string `json:"name"` // Name of the car category.
+	ID   int    `json:"id"`   // Kategorian yksilöllinen tunniste.
+	Name string `json:"name"` // Kategorian nimi.
 }
 
-// ExtendedCarModel enriches CarModels with display data
-// Adds human-readable manufacturer and category
-// Tracks if selected for comparison
-// Builds image URL for easy template rendering
+// ExtendedCarModel laajentaa CarModels-rakennetta näyttötiedolla.
+// Lisää ihmisluettavan valmistajan ja kategorian nimen,
+// tiedon vertailuun valinnasta sekä täydellisen kuvan URL:n.
 type ExtendedCarModel struct {
-	CarModels               // Embeds the CarModels struct.
-	ManufacturerName string // Human-readable name of the manufacturer.
-	CategoryName     string // Human-readable name of the category.
-	IsSelected       bool   // Flag indicating if the car is selected for comparison.
-	ImageURL         string // Full URL to the car's image.
-	Country			 string // Manufacturers origin country.
-	FoundingYear	 int	// Manufacturers founding year.
+	CarModels               // Upotettu CarModels-rakenne.
+	ManufacturerName string // Valmistajan ihmisluettava nimi.
+	CategoryName     string // Kategorian ihmisluettava nimi.
+	IsSelected       bool   // Onko auto valittu vertailuun.
+	ImageURL         string // Täydellinen URL auton kuvaan.
+	Country          string // Valmistajan kotimaa.
+	FoundingYear     int    // Valmistajan perustamisvuosi.
 }
 
-// Generic fetchData function for any data type from API
+// FilterState säilyttää aktiiviset suodatinkriteerit.
+type FilterState struct {
+	Search        string   `json:"search,omitempty"`
+	Manufacturers []string `json:"manufacturers,omitempty"` // Valmistajien ID:t merkkijonoina.
+	Categories    []string `json:"categories,omitempty"`    // Kategorioiden ID:t merkkijonoina.
+	Years         []string `json:"years,omitempty"`
+	Transmissions []string `json:"transmissions,omitempty"`
+	Drivetrains   []string `json:"drivetrains,omitempty"`
+}
+
+// --- Yleiskäyttöiset funktiot ---
+
+// fetchData on geneerinen funktio minkä tahansa datatyypin hakemiseen API:sta.
 func fetchData[T any](endpoint string) ([]T, error) {
-	resp, err := http.Get(API_BASE_URL + endpoint) // Make a GET request to the specified API endpoint.
-	if err != nil {                                // Check for errors during the HTTP request.
-		return nil, err
+	url := APIBaseURL + endpoint
+	resp, err := http.Get(url)
+	if err != nil {
+		return nil, fmt.Errorf("HTTP GET request to %s failed: %w", url, err)
 	}
-	defer resp.Body.Close() // Ensure the response body is closed after the function returns.
+	defer resp.Body.Close()
 
-	var data []T                                   // Declare a slice of the generic type T to hold the API response.
-	err = json.NewDecoder(resp.Body).Decode(&data) // Decode the JSON response from the body into the data slice.
-	return data, err                               // Return the populated data slice and any decoding error.
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("API returned non-OK status: %d", resp.StatusCode)
+	}
+
+	var data []T
+	err = json.NewDecoder(resp.Body).Decode(&data)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode JSON from %s: %w", url, err)
+	}
+	return data, nil
 }
 
-// getUniqueYears extracts and sorts unique years from a slice of CarModels
+// getUniqueYears poimii ja sortteeraa uniikit valmistusvuodet CarModels-slice:sta.
 func getUniqueYears(cars []CarModels) []int {
-	uniqueYears := make(map[int]bool) // Create a map to store unique years as keys (boolean value doesn't matter here).
-	for _, car := range cars {        // Iterate over each car model.
-		uniqueYears[car.Year] = true // Add the car's year to the map (duplicates will be overwritten).
+	uniqueYears := make(map[int]bool)
+	for _, car := range cars {
+		uniqueYears[car.Year] = true
 	}
 
-	years := make([]int, 0, len(uniqueYears)) // Create a slice to store the unique years with an initial capacity.
-	for year := range uniqueYears {           // Iterate over the keys (unique years) in the map.
-		years = append(years, year) // Append each unique year to the years slice.
+	years := make([]int, 0, len(uniqueYears))
+	for year := range uniqueYears {
+		years = append(years, year)
 	}
-	sort.Ints(years) // Sort the years slice in ascending order.
+	sort.Ints(years)
 	return years
 }
 
-// enrichCar enhances a CarModel with names and image URLs
+// enrichCar täydentää CarModel-instanssin valmistajan ja kategorian nimillä sekä luo kuvan URL:n.
 func enrichCar(car CarModels, manufacturers []Manufacturer, categories []Category, selected map[int]ExtendedCarModel) ExtendedCarModel {
-	enhanced := ExtendedCarModel{ // Create a new ExtendedCarModel instance.
-		CarModels: car,                                                              // Embed the original CarModels data.
-		ImageURL:  fmt.Sprintf("%s%s/%s", API_BASE_URL, IMAGES_ENDPOINT, car.Image), // Construct the full image URL.
+	enhanced := ExtendedCarModel{
+		CarModels: car,
+		ImageURL:  fmt.Sprintf("%s%s/%s", APIBaseURL, ImagesEndpoint, car.Image),
 	}
 
-	// Look up manufacturer name
-	for _, m := range manufacturers { // Iterate over the list of manufacturers.
-		if m.ID == car.ManufacturerID { // Check if the manufacturer's ID matches the car's ManufacturerID.
-			enhanced.ManufacturerName = m.Name		// Assign the manufacturer's name to the enhanced car model.
-			enhanced.Country = m.Country			// Assing the manufacturer's country to the enhanced car model.
-			enhanced.FoundingYear = m.FoundingYear	// Assing the manufacturer's founding year to the enhanced car model.
-			break                              // Exit the loop once a match is found.
+	// Valmistajan nimen haku
+	for _, m := range manufacturers {
+		if m.ID == car.ManufacturerID {
+			enhanced.ManufacturerName = m.Name
+			enhanced.Country = m.Country
+			enhanced.FoundingYear = m.FoundingYear
+			break
 		}
 	}
 
-	// Look up category name
-	for _, c := range categories { // Iterate over the list of categories.
-		if c.ID == car.CategoryID { // Check if the category's ID matches the car's CategoryID.
-			enhanced.CategoryName = c.Name // Assign the category's name to the enhanced car model.
-			break                          // Exit the loop once a match is found.
+	// Kategorian nimen haku
+	for _, c := range categories {
+		if c.ID == car.CategoryID {
+			enhanced.CategoryName = c.Name
+			break
 		}
 	}
 
-	// Mark as selected for comparison if present
-	_, enhanced.IsSelected = selected[car.ID] // Check if the car's ID exists in the selected cars map and update IsSelected.
-	return enhanced                           // Return the enriched car model.
+	// Merkitään valituksi vertailua varten, jos ID löytyy selected-kartasta
+	_, enhanced.IsSelected = selected[car.ID]
+	return enhanced
 }
 
-// extractFilters parses query params cleanly from the request
-func extractFilters(r *http.Request) (search, manu, cat, year, trans, drive, view string) {
+// extractFilters poimii suodattimet siististi HTTP-pyynnön URL-parametreista.
+func extractFilters(r *http.Request) (search string, manuIDs, catIDs, years, trans, drive []string, view string) {
 	q := r.URL.Query()
 	search = q.Get("search")
-	manu = q.Get("manufacturer")
-	year = q.Get("year")
-	trans = q.Get("transmission")
-	drive = q.Get("drivetrain")
+	manuIDs = q["manufacturer"]
+	catIDs = q["category"]
+	years = q["year"]
+	trans = q["transmission"]
+	drive = q["drivetrain"]
 	view = q.Get("view")
-	if view == "" {               // If the 'view' parameter is empty.
-		view = "grid" // Default the view to "grid".
+	if view == "" {
+		view = "grid"
 	}
-	return // Return all the extracted filter values.
+	return
 }
 
-// filterCars applies all user-selected filters
-func filterCars(cars []ExtendedCarModel, search, manu, cat, year, trans, drive string) []ExtendedCarModel {
-
-	filtered := make([]ExtendedCarModel, 0, len(cars)) // Create a new slice to hold the filtered cars with an initial capacity.
-
-	for _, car := range cars {                         // Iterate over each extended car model.
-		if search != "" && !strings.Contains(strings.ToLower(car.Name), strings.ToLower(search)) { // Check if a search term is provided and if the car name (case-insensitive) does not contain it.
-			continue // Skip to the next car if it doesn't match the search criteria.
-		}
-		if manu != "" && !strings.EqualFold(strconv.Itoa(car.ManufacturerID), manu) { // Check if a manufacturer filter is provided and if the car's ManufacturerID (converted to string) is not equal (case-insensitive) to the filter.
+// filterCars suodattaa autot annettujen suodattimien perusteella.
+func filterCars(cars []ExtendedCarModel, search string, manuIDs, catIDs, years, trans, drive []string) []ExtendedCarModel {
+	filtered := make([]ExtendedCarModel, 0, len(cars))
+	for _, car := range cars {
+		if search != "" && !strings.Contains(strings.ToLower(car.Name), strings.ToLower(search)) {
 			continue
 		}
-		if cat != "" && !strings.EqualFold(strconv.Itoa(car.CategoryID), cat) { // Check if a category filter is provided and if the car's CategoryID (converted to string) is not equal (case-insensitive) to the filter.
+		if len(manuIDs) > 0 && !contains(manuIDs, strconv.Itoa(car.ManufacturerID)) {
 			continue
 		}
-		if year != "" && !strings.EqualFold(strconv.Itoa(car.Year), year) { // Check if a year filter is provided and if the car's Year (converted to string) is not equal (case-insensitive) to the filter.
+		if len(catIDs) > 0 && !contains(catIDs, strconv.Itoa(car.CategoryID)) {
 			continue
 		}
-		if trans != "" && !strings.EqualFold(car.Specifications.Transmission, trans) { // Check if a transmission filter is provided and if the car's Transmission is not equal (case-insensitive) to the filter.
+		if len(years) > 0 && !contains(years, strconv.Itoa(car.Year)) {
 			continue
 		}
-		if drive != "" && !strings.EqualFold(car.Specifications.Drivetrain, drive) { // Check if a drivetrain filter is provided and if the car's Drivetrain is not equal (case-insensitive) to the filter.
+		if len(trans) > 0 && !contains(trans, car.Specifications.Transmission) {
 			continue
 		}
-		filtered = append(filtered, car) // If the car passes all filters, append it to the filtered slice.
+		if len(drive) > 0 && !contains(drive, car.Specifications.Drivetrain) {
+			continue
+		}
+		filtered = append(filtered, car)
 	}
 	return filtered
 }
 
+// contains tarkistaa, onko merkkijono slice:ssa (case-insensitive).
+func contains(slice []string, val string) bool {
+	for _, item := range slice {
+		if strings.EqualFold(item, val) {
+			return true
+		}
+	}
+	return false
+}
+
+// getSelectedCarsFromCookie lukee vertailuun valitut autot evästeestä.
 func getSelectedCarsFromCookie(r *http.Request) (map[int]ExtendedCarModel, error) {
-	cookie, err := r.Cookie("compare") // Try to get the "compare" cookie from the request.
-	if err != nil {                    // If the cookie is not found or there's an error.
-		return make(map[int]ExtendedCarModel), nil // Return an empty map and a nil error (cookie might not exist yet).
+	cookie, err := r.Cookie("compare")
+	if err != nil {
+		if err == http.ErrNoCookie {
+			return make(map[int]ExtendedCarModel), nil
+		}
+		return nil, fmt.Errorf("failed to read 'compare' cookie: %w", err)
 	}
 
-	// Decode from base64
-	decoded, err := base64.StdEncoding.DecodeString(cookie.Value) // Decode the base64 encoded cookie value.
-	if err != nil {                                               // If there's an error during base64 decoding.
-		return make(map[int]ExtendedCarModel), nil // Return an empty map and a nil error (cookie value might be corrupted).
+	decoded, err := base64.StdEncoding.DecodeString(cookie.Value)
+	if err != nil {
+		HandlerStatusChannel <- fmt.Sprintf("Warning: failed to decode 'compare' cookie: %v", err)
+		return make(map[int]ExtendedCarModel), nil
 	}
 
-	var cars map[int]ExtendedCarModel    // Declare a map to store the selected cars.
-	err = json.Unmarshal(decoded, &cars) // Unmarshal the JSON data from the decoded cookie value into the cars map.
-	if err != nil {                      // If there's an error during JSON unmarshaling.
-		return make(map[int]ExtendedCarModel), nil // Return an empty map and a nil error (JSON data in cookie might be invalid).
+	var cars map[int]ExtendedCarModel
+	err = json.Unmarshal(decoded, &cars)
+	if err != nil {
+		HandlerStatusChannel <- fmt.Sprintf("Warning: failed to unmarshal 'compare' cookie data: %v", err)
+		return make(map[int]ExtendedCarModel), nil
 	}
 
-	return cars, nil // Return the map of selected cars and a nil error if everything is successful.
+	return cars, nil
 }
 
-// saveSelectedCarsToCookie stores the selected cars in a cookie
+// saveSelectedCarsToCookie tallentaa vertailuun valitut autot evästeeseen.
 func saveSelectedCarsToCookie(w http.ResponseWriter, cars map[int]ExtendedCarModel) error {
-	data, err := json.Marshal(cars) // Marshal the selected cars map into JSON data.
+	data, err := json.Marshal(cars)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to marshal selected cars to JSON: %w", err)
 	}
 
-	// Base64 encode the JSON
-	encoded := base64.StdEncoding.EncodeToString(data) // Base64 encode the JSON data.
+	encoded := base64.StdEncoding.EncodeToString(data)
 
-	http.SetCookie(w, &http.Cookie{ // Set the "compare" cookie in the HTTP response.
-		Name:    "compare",                      // Name of the cookie.
-		Value:   encoded,                        // Base64 encoded JSON data as the cookie value.
-		Expires: time.Now().Add(24 * time.Hour), // Set the cookie to expire in 24 hours.
-		Path:    "/",                            // Make the cookie available for all paths on the domain.
+	http.SetCookie(w, &http.Cookie{
+		Name:     "compare",
+		Value:    encoded,
+		Expires:  time.Now().Add(24 * time.Hour),
+		Path:     "/",
+		HttpOnly: true, // Turvallisuussyistä
+		SameSite: http.SameSiteLaxMode,
 	})
-	HandlerStatusChannel <- "Cookie set!" // Send a status message to the handler status channel.
-	return nil                            // Return nil to indicate success.
+	HandlerStatusChannel <- "Comparison cookie set!"
+	return nil
 }
 
-// IndexHandler handles the homepage
-// Shows all filtered cars, view toggle, and comparison bar
+// getFiltersFromCookie lukee ja purkaa suodattimet evästeestä.
+func getFiltersFromCookie(r *http.Request) (FilterState, error) {
+	cookie, err := r.Cookie("active_filters")
+	if err != nil {
+		if err == http.ErrNoCookie {
+			return FilterState{}, nil
+		}
+		return FilterState{}, fmt.Errorf("error reading filter cookie: %w", err)
+	}
+
+	decoded, err := base64.StdEncoding.DecodeString(cookie.Value)
+	if err != nil {
+		HandlerStatusChannel <- fmt.Sprintf("Warning: error decoding filter cookie: %v. Returning empty filters.", err)
+		return FilterState{}, nil
+	}
+
+	var filters FilterState
+	err = json.Unmarshal(decoded, &filters)
+	if err != nil {
+		HandlerStatusChannel <- fmt.Sprintf("Warning: error unmarshalling filter cookie: %v. Returning empty filters.", err)
+		return FilterState{}, nil
+	}
+
+	// Varmistetaan, että slice-kentät eivät ole nil
+	if filters.Manufacturers == nil {
+		filters.Manufacturers = []string{}
+	}
+	if filters.Categories == nil {
+		filters.Categories = []string{}
+	}
+	if filters.Years == nil {
+		filters.Years = []string{}
+	}
+	if filters.Transmissions == nil {
+		filters.Transmissions = []string{}
+	}
+	if filters.Drivetrains == nil {
+		filters.Drivetrains = []string{}
+	}
+
+	HandlerStatusChannel <- fmt.Sprintf("Loaded filters from cookie: %+v", filters)
+	return filters, nil
+}
+
+// saveFiltersToCookie tallentaa suodatintilan evästeeseen.
+func saveFiltersToCookie(w http.ResponseWriter, filters FilterState) error {
+	// Varmistetaan, että tyhjät kentät eivät aiheuta ongelmia JSON:ssa
+	if filters.Manufacturers == nil {
+		filters.Manufacturers = []string{}
+	}
+	if filters.Categories == nil {
+		filters.Categories = []string{}
+	}
+	if filters.Years == nil {
+		filters.Years = []string{}
+	}
+	if filters.Transmissions == nil {
+		filters.Transmissions = []string{}
+	}
+	if filters.Drivetrains == nil {
+		filters.Drivetrains = []string{}
+	}
+
+	data, err := json.Marshal(filters)
+	if err != nil {
+		return fmt.Errorf("error marshalling filters to JSON: %w", err)
+	}
+
+	encoded := base64.StdEncoding.EncodeToString(data)
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "active_filters",
+		Value:    encoded,
+		Expires:  time.Now().Add(7 * 24 * time.Hour), // Pidempi voimassaoloaika
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
+	HandlerStatusChannel <- fmt.Sprintf("Saved filters to cookie: %+v", filters)
+	return nil
+}
+
+// --- Handler-funktiot ---
+
+// IndexHandler käsittelee etusivun.
+// Näyttää suodatetut autot, näkymän vaihtomahdollisuuden ja vertailupalkin.
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
-
-	cars, err := fetchData[CarModels](CARS_ENDPOINT) // Fetch car models from the API.
+	cars, err := fetchData[CarModels](CarsEndpoint)
 	if err != nil {
-		errorMsg = "Failed to load car models"
-		helpers.RenderErrorPage(w, http.StatusInternalServerError, errorMsg)
+		helpers.RenderErrorPage(w, http.StatusInternalServerError, "Failed to load car models")
 		HandlerErrorChannel <- http.StatusInternalServerError
 		return
 	}
 
-	HandlerStatusChannel <- "Car models loaded from API!"
-
-	manufacturers, err := fetchData[Manufacturer](MANUFACTURERS_ENDPOINT) // Fetch car manufacturers from the API.
+	manufacturers, err := fetchData[Manufacturer](ManufacturersEndpoint)
 	if err != nil {
-		errorMsg = "Failed to load car manufacturers"
-		helpers.RenderErrorPage(w, http.StatusInternalServerError, errorMsg)
+		helpers.RenderErrorPage(w, http.StatusInternalServerError, "Failed to load car manufacturers")
 		HandlerErrorChannel <- http.StatusInternalServerError
 		return
 	}
 
-	HandlerStatusChannel <- "Car manufacturers loaded from API!"
-
-	categories, err := fetchData[Category](CATEGORIES_ENDPOINT) // Fetch car categories from the API.
+	categories, err := fetchData[Category](CategoriesEndpoint)
 	if err != nil {
-		errorMsg = "Failed to load car types"
-		helpers.RenderErrorPage(w, http.StatusInternalServerError, errorMsg)
+		helpers.RenderErrorPage(w, http.StatusInternalServerError, "Failed to load car types")
 		HandlerErrorChannel <- http.StatusInternalServerError
 		return
 	}
 
-	HandlerStatusChannel <- "Car types loaded from API!"
-
-	selectedCars, err := getSelectedCarsFromCookie(r) // Retrieve selected cars from the cookie.
+	selectedCars, err := getSelectedCarsFromCookie(r)
 	if err != nil {
-		errorMsg = "Failed to load selected cars"
-		helpers.RenderErrorPage(w, http.StatusInternalServerError, errorMsg)
-		HandlerErrorChannel <- http.StatusInternalServerError
-		return
+		HandlerStatusChannel <- fmt.Sprintf("Warning: could not load comparison cars cookie: %v", err)
+		selectedCars = make(map[int]ExtendedCarModel)
 	}
-
-	HandlerStatusChannel <- "Selected cars loaded!"
 
 	uniqueYears := getUniqueYears(cars)
 
-	search, manu, cat, year, trans, drive, view := extractFilters(r) // Extract filter parameters from the request.
+	// --- Suodattimien käsittely ---
+	var currentFilters FilterState
+	urlQuery := r.URL.Query()
+	hasURLFilters := len(urlQuery) > 0 && (urlQuery.Get("search") != "" ||
+		len(urlQuery["manufacturer"]) > 0 ||
+		len(urlQuery["category"]) > 0 ||
+		len(urlQuery["year"]) > 0 ||
+		len(urlQuery["transmission"]) > 0 ||
+		len(urlQuery["drivetrain"]) > 0)
 
-	enhancedCars := make([]ExtendedCarModel, 0, len(cars)) // Create a slice to hold enhanced car models.
-
-	for _, car := range cars {
-		enhancedCars = append(enhancedCars, enrichCar(car, manufacturers, categories, selectedCars)) // Enrich each car model with manufacturer and category names, and selection status.
+	if hasURLFilters {
+		HandlerStatusChannel <- "Applying filters from URL parameters"
+		search, manus, cats, years, trans, drives, _ := extractFilters(r)
+		currentFilters = FilterState{
+			Search:        search,
+			Manufacturers: manus,
+			Categories:    cats,
+			Years:         years,
+			Transmissions: trans,
+			Drivetrains:   drives,
+		}
+		err = saveFiltersToCookie(w, currentFilters)
+		if err != nil {
+			HandlerStatusChannel <- fmt.Sprintf("Error saving filters to cookie: %v", err)
+		}
+	} else {
+		HandlerStatusChannel <- "Loading filters from cookie (no URL filters detected)"
+		currentFilters, err = getFiltersFromCookie(r)
+		if err != nil {
+			HandlerStatusChannel <- fmt.Sprintf("Error getting filters from cookie: %v. Using empty filters.", err)
+			currentFilters = FilterState{}
+		}
 	}
 
-	filteredCars := filterCars(enhancedCars, search, manu, cat, year, trans, drive) // Apply the filters to the enhanced car models.
+	// Näkymätila (grid/list) luetaan aina URL:sta
+	view := r.URL.Query().Get("view")
+	if view == "" {
+		view = "grid"
+	}
 
-	tmpl := template.Must(template.ParseFiles("static/index.html"))
+	// --- Autojen rikastaminen ja suodatus ---
+	enhancedCars := make([]ExtendedCarModel, 0, len(cars))
+	for _, car := range cars {
+		enhancedCars = append(enhancedCars, enrichCar(car, manufacturers, categories, selectedCars))
+	}
 
-	data := map[string]interface{}{ // Create a map to hold the data to be passed to the template.
-		"PageData": helpers.PageData{ // Data for the page title and message.
+	filteredCars := filterCars(enhancedCars, currentFilters.Search, currentFilters.Manufacturers, currentFilters.Categories, currentFilters.Years, currentFilters.Transmissions, currentFilters.Drivetrains)
+
+	// --- Templaatin valmistelu ---
+	tmpl := template.Must(template.New("index.html").Funcs(template.FuncMap{
+		"isFilterSelected": func(filterValues []string, valueToCheck string) bool {
+			for _, v := range filterValues {
+				if strings.EqualFold(v, valueToCheck) {
+					return true
+				}
+			}
+			return false
+		},
+		"getManufacturerName": func(idStr string, manuList []Manufacturer) string {
+			id, err := strconv.Atoi(idStr)
+			if err != nil {
+				return "Unknown"
+			}
+			for _, m := range manuList {
+				if m.ID == id {
+					return m.Name
+				}
+			}
+			return "Unknown"
+		},
+		"getCategoryName": func(idStr string, catList []Category) string {
+			id, err := strconv.Atoi(idStr)
+			if err != nil {
+				return "Unknown"
+			}
+			for _, c := range catList {
+				if c.ID == id {
+					return c.Name
+				}
+			}
+			return "Unknown"
+		},
+	}).ParseFiles("static/index.html"))
+
+	data := map[string]interface{}{
+		"PageData": helpers.PageData{
 			Title:      "Cars Viewer",
 			Message:    "Discover your perfect ride",
 			StatusCode: http.StatusOK,
 			StatusText: http.StatusText(http.StatusOK),
 			ErrorMsg:   "",
 		},
-		"Cars":          filteredCars,  // The filtered list of extended car models.
-		"Manufacturers": manufacturers, // List of car manufacturers.
-		"Categories":    categories,    // List of car categories.
-		"SelectedCars":  selectedCars,  // Map of cars selected for comparison.
-		"ViewMode":      view,          // Current view mode (e.g., "grid", "list").
-		"Search":        search,        // Current search term.
-		"Years":         uniqueYears,   // List of unique manufacturing years.
+		"Cars":             filteredCars,
+		"Manufacturers":    manufacturers,
+		"Categories":       categories,
+		"SelectedCars":     selectedCars,
+		"ViewMode":         view,
+		"Years":            uniqueYears,
+		"ActiveFilters":    currentFilters,
+		"AllTransmissions": []string{"Automatic", "Manual"}, // Kovakoodatut arvot
+		//"AllDrivetrains":   []string{"FWD", "RWD", "AWD"},   // Kovakoodatut arvot
+		"AllDrivetrains": []string{"Front-Wheel Drive", "Rear-Wheel Drive", "All-Wheel Drive"},
 	}
 
-	err = tmpl.Execute(w, data) // Execute the template with the provided data and write the result to the response writer.
+	// --- Templaatin suoritus ---
+	err = tmpl.Execute(w, data)
 	if err != nil {
-		http.Error(w, "Failed to execute template", http.StatusInternalServerError)
+		http.Error(w, fmt.Sprintf("Failed to execute template: %v", err), http.StatusInternalServerError)
+		HandlerErrorChannel <- http.StatusInternalServerError
 		return
 	}
 }
+
+// ToggleCompareHandler lisää tai poistaa auton vertailulistalta evästeen avulla.
 func ToggleCompareHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Invalid method", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// Read query parameters instead of form data
 	carIDStr := r.URL.Query().Get("id")
 	action := r.URL.Query().Get("action")
 
@@ -316,26 +504,22 @@ func ToggleCompareHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	msg := fmt.Sprintf("ToggleCompareHandler: carID = %d, action = %s", carID, action)
-	HandlerStatusChannel <- msg
+	HandlerStatusChannel <- fmt.Sprintf("ToggleCompareHandler: carID=%d, action=%s", carID, action)
 
 	selectedCars, _ := getSelectedCarsFromCookie(r)
-
-	msg = fmt.Sprintf("Before toggle, selected: %v", selectedCars)
-	HandlerStatusChannel <- msg
+	HandlerStatusChannel <- fmt.Sprintf("Before toggle, selected: %v", selectedCars)
 
 	if _, exists := selectedCars[carID]; exists {
 		delete(selectedCars, carID)
 	} else if action == "add" {
 		if len(selectedCars) >= 7 {
-			errorMsg := "Can only compare up to 7 cars"
-			helpers.RenderErrorPage(w, http.StatusBadRequest, errorMsg)
+			helpers.RenderErrorPage(w, http.StatusBadRequest, "Can only compare up to 7 cars")
 			HandlerErrorChannel <- http.StatusBadRequest
 			return
 		}
-		cars, _ := fetchData[CarModels](CARS_ENDPOINT)
-		manufacturers, _ := fetchData[Manufacturer](MANUFACTURERS_ENDPOINT)
-		categories, _ := fetchData[Category](CATEGORIES_ENDPOINT)
+		cars, _ := fetchData[CarModels](CarsEndpoint)
+		manufacturers, _ := fetchData[Manufacturer](ManufacturersEndpoint)
+		categories, _ := fetchData[Category](CategoriesEndpoint)
 
 		for _, car := range cars {
 			if car.ID == carID {
@@ -345,173 +529,162 @@ func ToggleCompareHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Save the updated selection
 	saveSelectedCarsToCookie(w, selectedCars)
-
-	// Redirect back to the referring page or a default view
 	http.Redirect(w, r, r.Referer(), http.StatusSeeOther)
 }
 
-
-
-/*
-func ToggleCompareHandler(w http.ResponseWriter, r *http.Request) {
-
-	r.ParseForm()                               // Parse the form data from the request.
-	carID, _ := strconv.Atoi(r.FormValue("id")) // Get the car ID from the form and convert it to an integer.
-	action := r.FormValue("action")             // Get the action ("add" or "remove") from the form.
-
-	msg := fmt.Sprintf("ToggleCompareHandler: carID = %d, action = %s", carID, action)
-	HandlerStatusChannel <- msg
-
-	selectedCars, _ := getSelectedCarsFromCookie(r) // Get the currently selected cars from the cookie.
-
-	msg = fmt.Sprintf("Before toggle, selected: %v", selectedCars)
-	HandlerStatusChannel <- msg
-
-	if _, exists := selectedCars[carID]; exists { // Check if the car is already in the selected cars map.
-		delete(selectedCars, carID) // If it exists, remove it (toggle off).
-	} else if action == "add" { // If the car is not selected and the action is "add".
-		if len(selectedCars) >= 7 { // Check if the maximum number of cars for comparison (5) has been reached.
-			errorMsg = "Can only compare up to 7 cars"
-			helpers.RenderErrorPage(w, http.StatusBadRequest, errorMsg)
-			HandlerErrorChannel <- http.StatusBadRequest
-			return
-		}
-		cars, _ := fetchData[CarModels](CARS_ENDPOINT)                      // Fetch all car models.
-		manufacturers, _ := fetchData[Manufacturer](MANUFACTURERS_ENDPOINT) // Fetch all manufacturers.
-		categories, _ := fetchData[Category](CATEGORIES_ENDPOINT)           // Fetch all categories.
-
-		for _, car := range cars { // Iterate through all fetched car models.
-			if car.ID == carID { // Find the car with the ID from the request.
-				selectedCars[carID] = enrichCar(car, manufacturers, categories, selectedCars) // Enrich the car and add it to the selected cars map.
-				break                                                                         // Exit the loop once the car is found.
-			}
-		}
-	}
-
-	saveSelectedCarsToCookie(w, selectedCars) // Save the updated selected cars map back to the cookie.
-
-	msg = fmt.Sprintf("After toggle, selected %v", selectedCars)
-	HandlerStatusChannel <- msg // Send a status message showing the selected cars after the toggle.
-
-	http.Redirect(w, r, "/", http.StatusSeeOther) // Redirect the user back to the homepage.
-}*/
-
-// ViewCarHandler shows a single car's detail (currently unused)
-/*func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
-	carID, _ := strconv.Atoi(r.URL.Query().Get("id"))                   // Get the car ID from the query parameters.
-	cars, _ := fetchData[CarModels](CARS_ENDPOINT)                      // Fetch all car models.
-	manufacturers, _ := fetchData[Manufacturer](MANUFACTURERS_ENDPOINT) // Fetch all manufacturers.
-	categories, _ := fetchData[Category](CATEGORIES_ENDPOINT)           // Fetch all categories.
-	selectedCars, _ := getSelectedCarsFromCookie(r)                     // Get the currently selected cars from the cookie.
-
-	var foundCar ExtendedCarModel // Declare a variable to hold the found car.
-	for _, car := range cars {    // Iterate through all fetched car models.
-		if car.ID == carID { // Find the car with the requested ID.
-			foundCar = enrichCar(car, manufacturers, categories, selectedCars) // Enrich the found car.
-			break                                                              // Exit the loop once the car is found.
-		}
-	}
-
-	if foundCar.ID == 0 { // If no car with the given ID was found.
-		errorMsg = "Not found"
-		helpers.RenderErrorPage(w, http.StatusNotFound, errorMsg)
-		HandlerErrorChannel <- http.StatusNotFound
+// ViewCarHandler näyttää yksittäisen auton tiedot.
+func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
+	carIDStr := r.URL.Query().Get("id")
+	carID, err := strconv.Atoi(carIDStr)
+	if err != nil {
+		http.Error(w, "Invalid car ID", http.StatusBadRequest)
 		return
 	}
 
-	tmpl := template.Must(template.ParseFiles("static/index.html")) // Parse the HTML template file (currently using the index template).
-	tmpl.Execute(w, foundCar)                                       // Execute the template with the found car data.
-}*/
-
-
-func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
-    // Get the car ID from the URL query
-    carIDStr := r.URL.Query().Get("id")
-    carID, err := strconv.Atoi(carIDStr)
-    if err != nil {
-        http.Error(w, "Invalid car ID", http.StatusBadRequest)
-        return
-    }
-
-    // Fetch all cars and find the one with the matching ID
-    cars, err := fetchData[CarModels](CARS_ENDPOINT)
-    if err != nil {
-        http.Error(w, "Failed to fetch car data", http.StatusInternalServerError)
-        return
-    }
-
-    manufacturers, _ := fetchData[Manufacturer](MANUFACTURERS_ENDPOINT)
-    categories, _ := fetchData[Category](CATEGORIES_ENDPOINT)
-
-    var selectedCar ExtendedCarModel
-    found := false
-    for _, car := range cars {
-        if car.ID == carID {
-            selectedCar = enrichCar(car, manufacturers, categories, nil)
-            found = true
-            break
-        }
-    }
-
-    if !found {
-        http.Error(w, "Car not found", http.StatusNotFound)
-        return
-    }
-
-    tmpl := template.Must(template.ParseFiles("static/car-detail.html"))
-    data := map[string]interface{}{
-        "Car": selectedCar,
-    }
-
-    err = tmpl.Execute(w, data)
-    if err != nil {
-        http.Error(w, "Failed to render page", http.StatusInternalServerError)
-    }
-}
-
-
-
-
-func ClearCompareHandler(w http.ResponseWriter, r *http.Request) {
-
-	saveSelectedCarsToCookie(w, make(map[int]ExtendedCarModel)) // Empty the cookie by saving an empty map.
-
-	msg := "Comparison list cleared"
-	HandlerStatusChannel <- msg // Send a status message indicating that the comparison list has been cleared.
-
-	referer := r.Header.Get("Referer") // Get the Referer header to redirect back to the previous page.
-	if referer == "" {                 // If the Referer header is not present.
-		referer = "/" // Redirect to the homepage.
+	cars, err := fetchData[CarModels](CarsEndpoint)
+	if err != nil {
+		http.Error(w, "Failed to fetch car data", http.StatusInternalServerError)
+		return
 	}
-	http.Redirect(w, r, referer, http.StatusSeeOther) // Redirect the user back to the referring page.
+
+	manufacturers, _ := fetchData[Manufacturer](ManufacturersEndpoint)
+	categories, _ := fetchData[Category](CategoriesEndpoint)
+
+	var selectedCar ExtendedCarModel
+	found := false
+	for _, car := range cars {
+		if car.ID == carID {
+			selectedCar = enrichCar(car, manufacturers, categories, nil)
+			found = true
+			break
+		}
+	}
+
+	if !found {
+		http.Error(w, "Car not found", http.StatusNotFound)
+		return
+	}
+
+	tmpl := template.Must(template.ParseFiles("static/car-detail.html"))
+	data := map[string]interface{}{
+		"Car": selectedCar,
+	}
+
+	err = tmpl.Execute(w, data)
+	if err != nil {
+		http.Error(w, "Failed to render page", http.StatusInternalServerError)
+	}
 }
 
+// ClearCompareHandler tyhjentää vertailulistan evästeen.
+func ClearCompareHandler(w http.ResponseWriter, r *http.Request) {
+	saveSelectedCarsToCookie(w, make(map[int]ExtendedCarModel))
+	HandlerStatusChannel <- "Comparison list cleared"
+	referer := r.Header.Get("Referer")
+	if referer == "" {
+		referer = "/"
+	}
+	http.Redirect(w, r, referer, http.StatusSeeOther)
+}
+
+// ComparePageHandler näyttää vertailusivun valituista autoista.
 func ComparePageHandler(w http.ResponseWriter, r *http.Request) {
-	selectedCars, err := getSelectedCarsFromCookie(r) // Get the selected cars from the cookie.
-	if err != nil {                                   // Handle error if cookie retrieval fails.
-		errorMsg = fmt.Sprintf("Error reading cookie: %v", err)
+	selectedCars, err := getSelectedCarsFromCookie(r)
+	if err != nil {
+		errorMsg := fmt.Sprintf("Error reading cookie: %v", err)
 		helpers.RenderErrorPage(w, http.StatusInternalServerError, errorMsg)
 		HandlerStatusChannel <- errorMsg
-	}
-
-	msg := fmt.Sprintf("After toggle, selected %v", len(selectedCars))
-	HandlerStatusChannel <- msg // Send a status message indicating the number of selected cars.
-
-	if len(selectedCars) == 0 { // If no cars are selected for comparison.
-		http.Redirect(w, r, "/", http.StatusSeeOther) // Redirect back to the homepage.
 		return
 	}
 
-	cars := make([]ExtendedCarModel, 0, len(selectedCars)) // Create a slice to hold the selected car models.
-	for _, car := range selectedCars {                     // Iterate over the selected cars map.
-		cars = append(cars, car) // Append each selected car to the slice.
+	HandlerStatusChannel <- fmt.Sprintf("Number of cars selected for comparison: %d", len(selectedCars))
+
+	if len(selectedCars) == 0 {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
 	}
 
-	tmpl := template.Must(template.ParseFiles("static/compare.html")) // Parse the compare page HTML template.
-	data := map[string]interface{}{                                   // Create a map to hold the data for the template.
-		"Cars": cars, // The slice of selected car models.
+	cars := make([]ExtendedCarModel, 0, len(selectedCars))
+	for _, car := range selectedCars {
+		cars = append(cars, car)
 	}
-	tmpl.Execute(w, data) // Execute the template with the selected cars data.
+
+	tmpl := template.Must(template.ParseFiles("static/compare.html"))
+	data := map[string]interface{}{
+		"Cars": cars,
+	}
+	tmpl.Execute(w, data)
+}
+
+// RemoveFilterHandler poistaa yksittäisen suodattimen evästeestä ja ohjaa takaisin.
+func RemoveFilterHandler(w http.ResponseWriter, r *http.Request) {
+	filterType := r.URL.Query().Get("type")
+	filterValue := r.URL.Query().Get("value")
+
+	if filterType == "" {
+		http.Error(w, "Missing filter type", http.StatusBadRequest)
+		return
+	}
+
+	currentFilters, err := getFiltersFromCookie(r)
+	if err != nil {
+		HandlerStatusChannel <- fmt.Sprintf("Error getting filters for removal: %v", err)
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+
+	HandlerStatusChannel <- fmt.Sprintf("Attempting to remove filter: type=%s, value=%s", filterType, filterValue)
+
+	switch filterType {
+	case "search":
+		currentFilters.Search = ""
+	case "manufacturer":
+		currentFilters.Manufacturers = removeValue(currentFilters.Manufacturers, filterValue)
+	case "category":
+		currentFilters.Categories = removeValue(currentFilters.Categories, filterValue)
+	case "year":
+		currentFilters.Years = removeValue(currentFilters.Years, filterValue)
+	case "transmission":
+		currentFilters.Transmissions = removeValue(currentFilters.Transmissions, filterValue)
+	case "drivetrain":
+		currentFilters.Drivetrains = removeValue(currentFilters.Drivetrains, filterValue)
+	case "all":
+		currentFilters = FilterState{}
+		HandlerStatusChannel <- "Removing all active filters"
+	default:
+		http.Error(w, "Invalid filter type", http.StatusBadRequest)
+		return
+	}
+
+	err = saveFiltersToCookie(w, currentFilters)
+	if err != nil {
+		HandlerStatusChannel <- fmt.Sprintf("Error saving filters after removal: %v", err)
+	}
+
+	redirectURL := "/"
+	referer := r.Referer()
+	if referer != "" {
+		refURL, parseErr := url.Parse(referer)
+		if parseErr == nil {
+			refURL.RawQuery = ""
+			redirectURL = refURL.String()
+		}
+	}
+
+	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
+}
+
+// removeValue poistaa arvon string-slicesta (case-insensitive).
+func removeValue(slice []string, valueToRemove string) []string {
+	if slice == nil {
+		return []string{}
+	}
+	newSlice := make([]string, 0, len(slice))
+	for _, item := range slice {
+		if !strings.EqualFold(item, valueToRemove) {
+			newSlice = append(newSlice, item)
+		}
+	}
+	return newSlice
 }
