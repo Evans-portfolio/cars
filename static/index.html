@@ -346,7 +346,7 @@
                                 <li>{{.Specifications.Engine}}</li>
                                 <li>{{.CategoryName}}</li>
                                 <li>{{.Specifications.Transmission}}</li>
-                                <li>{{.Specifications.Drivetrain}}</li> {{/* Lisätty Drivetrain */}}
+                                <li>{{.Specifications.Drivetrain}}</li>
                             </ul>
                         </div>
                         <div class="car-actions">
@@ -355,7 +355,7 @@
                             {{ else }}
                             <a href="/toggle-compare?id={{.ID}}&action=add" class="buttonGreen">Add to Compare</a>
                             {{ end }}
-                            <a href="/view?id={{.ID}}" class="button">View Details</a> {{/* Korjattu linkki /view */}}
+                            <a href="/car-detail?id={{.ID}}" class="button">View Details</a>
                         </div>
                     </div>
                 </div>
