@@ -56,13 +56,14 @@ p {
     margin-bottom: 1rem;
 }
 
-/* Hero Section */
+/* Hero Section - Smaller version */
 .hero {
     position: relative;
-    height: 500px;
+    padding-top: 80px;  /* Reduced from 120px */
+    padding-bottom: 180px; /* Reduced from 270px */
     background: url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?ixlib=rb-1.2.1&auto=format&fit=crop&w=1920&q=80') center/cover no-repeat;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     text-align: center;
     color: white;
@@ -75,46 +76,69 @@ p {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(0, 0, 0, 0.75); /* Slightly darker overlay */
 }
 
 .hero-content {
     position: relative;
     z-index: 1;
-    max-width: 800px;
+    width: 90%;
+    max-width: 1000px;
     padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
 }
 
 .hero h1 {
     color: white;
-    margin-bottom: 1rem;
-    font-size: 3.5rem;
+    margin-bottom: 0.3rem; /* Reduced from 0.5rem */
+    font-size: 2.8rem; /* Reduced from 3.5rem */
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 .hero p {
-    font-size: 1.5rem;
-    margin-bottom: 2rem;
+    font-size: 1.2rem; /* Reduced from 1.5rem */
+    margin-bottom: 1.5rem; /* Reduced from 2rem */
     opacity: 0.9;
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Blended Search and Filter Container */
+.search-filter-container {
+    width: 100%;
+    max-width: 900px;
+    background-color: rgba(30, 40, 50, 0.8); /* Dark semi-transparent background */
+    border-radius: var(--border-radius);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    padding: 1.5rem;
+    margin-top: -10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(5px); /* Adds a subtle blur effect */
 }
 
 /* Search Container */
 .search-container {
     display: flex;
     width: 100%;
-    max-width: 700px;
-    margin: 0 auto;
-    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+    margin-bottom: 1.5rem;
     border-radius: 50px;
     overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background-color: rgba(255, 255, 255, 0.1);
 }
 
 .search-container input {
     flex: 1;
-    padding: 18px 25px;
+    padding: 15px 20px;
     font-size: 1.1rem;
     border: none;
+    background-color: transparent;
+    color: white;
+}
+
+.search-container input::placeholder {
+    color: rgba(255, 255, 255, 0.7);
 }
 
 .search-container input:focus {
@@ -136,6 +160,135 @@ p {
     background: #2980b9;
 }
 
+/* Filters Header - Light Colors for Dark Background */
+.filters-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.filters-header h2 {
+    color: white;
+    margin-bottom: 0;
+    font-size: 1.3rem;
+}
+
+/* Filter Container */
+.filter-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.filter-group {
+    margin-bottom: 15px;
+}
+
+.filter-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.9rem;
+}
+
+/* Dropdown Styling for Dark Background */
+select {
+    width: 100%;
+    padding: 10px 15px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    transition: var(--transition);
+    appearance: none;
+    background-color: rgba(255, 255, 255, 0.1);
+    color: white;
+    background-image: url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%23ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>');
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 14px;
+    cursor: pointer;
+}
+
+select option {
+    background-color: var(--primary-color);
+    color: white;
+    padding: 5px;
+}
+
+/* Multiple Select Styling for Dark Background */
+select[multiple] {
+    height: 100px;
+    min-height: 38px;
+    background-image: none;
+    overflow-y: auto;
+    padding: 5px;
+}
+
+select[multiple] option {
+    background-color: var(--primary-color);
+    color: white;
+    padding: 8px 10px;
+    margin-bottom: 2px;
+    border-radius: 3px;
+}
+
+select[multiple] option:checked {
+    background-color: var(--secondary-color);
+    color: white;
+}
+
+select[multiple] option:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+select:focus {
+    outline: none;
+    border-color: var(--secondary-color);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.3);
+}
+
+/* Form Input Styling */
+input {
+    width: 100%;
+    padding: 10px 15px;
+    border: 1px solid var(--medium-gray);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    transition: var(--transition);
+}
+
+input:focus {
+    outline: none;
+    border-color: var(--secondary-color);
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+}
+
+/* Filter Button */
+.filter-button {
+    background-color: var(--secondary-color);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    display: block;
+    text-align: center;
+    margin-top: 1rem;
+}
+
+.filter-button:hover {
+    background-color: #2980b9;
+    transform: translateY(-2px);
+}
+
 /* Sections */
 main {
     padding: 1rem 0 3rem;
@@ -149,44 +302,65 @@ section {
     box-shadow: var(--shadow);
 }
 
-/* Filters */
-.filters-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.5rem;
+/* Active Filters */
+.active-filters-container {
+    margin-bottom: 20px;
+    padding: 15px;
+    border: 1px solid #e0e0e0;
+    background-color: #f9f9f9;
+    border-radius: 4px;
 }
 
-.filter-container {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 1.5rem;
+.active-filters-container h4 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    color: #333;
 }
 
-.filter-group {
-    margin-bottom: 0.5rem;
+.active-filters-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 10px 0;
 }
 
-.filter-group label {
-    display: block;
-    margin-bottom: 0.5rem;
-    font-weight: 500;
-    color: var(--primary-color);
+.active-filters-list li {
+    display: inline-block;
+    background-color: #e0e0e0;
+    padding: 5px 10px;
+    border-radius: 15px;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    font-size: 0.9em;
+    color: #555;
 }
 
-select, input {
-    width: 100%;
-    padding: 10px 15px;
-    border: 1px solid var(--medium-gray);
-    border-radius: 6px;
-    font-size: 1rem;
-    transition: var(--transition);
+.active-filters-list li .remove-filter-link {
+    margin-left: 8px;
+    color: #c00;
+    text-decoration: none;
+    font-weight: bold;
+    cursor: pointer;
 }
 
-select:focus, input:focus {
-    outline: none;
-    border-color: var(--secondary-color);
-    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+.active-filters-list li .remove-filter-link:hover {
+    color: #f00;
+}
+
+.clear-all-filters-link {
+    display: inline-block;
+    margin-top: 10px;
+    color: #c00;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 0.9em;
+    padding: 5px 10px;
+    border: 1px solid #c00;
+    border-radius: 4px;
+}
+
+.clear-all-filters-link:hover {
+    background-color: #c00;
+    color: white;
 }
 
 /* Buttons */
@@ -201,6 +375,7 @@ select:focus, input:focus {
     font-size: 0.95rem;
     font-weight: 500;
     text-decoration: none;
+    display: inline-block;
 }
 
 .button:hover {
@@ -212,23 +387,66 @@ select:focus, input:focus {
     background-color: var(--primary-color);
 }
 
+.buttonGreen {
+    background-color: var(--okay-color);
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.buttonGreen:hover {
+    background-color: #3c8e46;
+    transform: translateY(-2px);
+}
+
+.buttonRed {
+    background-color: var(--not-okay-color);
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.buttonRed:hover {
+    background-color: #c0392b;
+    transform: translateY(-2px);
+}
+
 .close-button {
     position: absolute;
-    border-radius: 6px;
-    top: -10;
-    right: 0;
-    background: none;
+    top: -5px;
+    right: -5px;
+    background: rgba(0, 0, 0, 0.6);
+    color: white;
     border: none;
-    font-size: 20px;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    line-height: 18px;
+    text-align: center;
+    font-size: 14px;
     cursor: pointer;
     padding: 0;
-    line-height: 1;
-    background-color: var(--not-okay-color);
-  }
-  
-  .close-button:hover {
-    color: white;
-  }
+}
+
+.close-button a {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
 
 /* Header actions */
 .header-actions {
@@ -259,7 +477,7 @@ select:focus, input:focus {
 }
 
 .car-card {
-    background: white;
+    background: rgb(244, 240, 240);
     border-radius: var(--border-radius);
     overflow: hidden;
     box-shadow: var(--shadow);
@@ -310,62 +528,21 @@ select:focus, input:focus {
     margin-bottom: 1rem;
 }
 
-.car-specs {
-    margin-top: 1rem;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.8rem;
-}
-
-.car-spec {
-    font-size: 0.9rem;
-}
-
-.car-spec span {
-    font-weight: 500;
-    color: var(--primary-color);
-}
-
 .car-actions {
     margin-top: 1.5rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
-}
-
-.compare-checkbox {
-    display: inline-flex;
-    align-items: center;
+    flex-wrap: wrap;
     gap: 0.5rem;
-    cursor: pointer;
 }
 
-.compare-checkbox input {
-    width: auto;
-    cursor: pointer;
+/* Compare section */
+.compare-bar {
+    margin-bottom: 20px;
 }
 
-/* Compare toggle */
-#comparison-toggle {
-    position: fixed;
-    bottom: 2rem;
-    right: 2rem;
-    z-index: 100;
-}
-
-#compare-selected {
-    background-color: var(--accent-color);
-    padding: 12px 24px;
-    border-radius: 30px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-    font-weight: 600;
-}
-
-#compare-selected:hover {
-    background-color: #c0392b;
-}
-
-/* Comparison section */
+/* Comparison table */
 #comparison {
     overflow-x: auto;
 }
@@ -374,6 +551,9 @@ select:focus, input:focus {
     width: 100%;
     border-collapse: collapse;
     margin-top: 1.5rem;
+    box-shadow: var(--shadow);
+    border-radius: var(--border-radius);
+    overflow: hidden;
 }
 
 #comparison-table th, #comparison-table td {
@@ -383,24 +563,119 @@ select:focus, input:focus {
 }
 
 #comparison-table th {
-    background-color: var(--light-gray);
+    background-color: var(--primary-color);
+    color: white;
     font-weight: 600;
-    color: var(--primary-color);
 }
 
 #comparison-table tr:nth-child(even) {
-    background-color: #f9f9f9;
+    background-color: var(--light-gray);
 }
 
-#close-comparison {
-    margin-top: 1.5rem;
+#comparison-table tr:hover {
+    background-color: rgba(52, 152, 219, 0.1);
 }
 
-/* Recommendations */
-#recommendations-container {
+/* Car Detail Page Styles */
+.car-detail-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1rem 0;
+}
+
+.car-detail-card {
+    display: flex;
+    flex-wrap: wrap;
+    background-color: white;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 2rem;
+}
+
+.car-detail-image {
+    flex: 1;
+    min-width: 300px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem;
+    background-color: var(--light-gray);
+}
+
+.car-detail-image img {
+    max-width: 100%;
+    max-height: 400px;
+    object-fit: contain;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+}
+
+.car-detail-info {
+    flex: 2;
+    min-width: 300px;
+    padding: 2rem;
+}
+
+.car-detail-name {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--secondary-color);
+}
+
+.car-detail-specs {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.car-spec-item {
+    padding: 0.5rem 0;
+}
+
+.car-spec-label {
+    font-weight: 600;
+    color: var(--primary-color);
+    margin-right: 0.5rem;
+}
+
+.car-spec-value {
+    color: var(--text-color);
+}
+
+.car-detail-divider {
+    height: 1px;
+    background-color: var(--medium-gray);
+    margin: 1.5rem 0;
+}
+
+.car-manufacturer-info {
+    margin-bottom: 2rem;
+}
+
+.car-manufacturer-info h3 {
+    font-size: 1.4rem;
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+}
+
+.car-manufacturer-info ul {
+    list-style-type: disc;
+    margin-left: 1.5rem;
+}
+
+.car-manufacturer-info li {
+    margin-bottom: 0.5rem;
+}
+
+.car-detail-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
 }
 
 /* Loading */
@@ -432,6 +707,7 @@ footer {
     color: white;
     padding: 2rem 0;
     text-align: center;
+    margin-top: 2rem;
 }
 
 footer p {
@@ -440,6 +716,7 @@ footer p {
     font-size: 0.9rem;
     opacity: 0.8;
 }
+
 /* Notification */
 .notification {
     margin-bottom: 1.5rem;
@@ -455,10 +732,11 @@ footer p {
     color: #155724;
     border-left: 4px solid #28a745;
 }
+
 .notification.error {
-    background-color: #d4edda;
-    color: #571515;
-    border-left: 4px solid #a72828;
+    background-color: #f8d7da;
+    color: #721c24;
+    border-left: 4px solid #dc3545;
 }
 
 .notification i {
@@ -483,15 +761,19 @@ footer p {
     opacity: 1;
 }
 
-
 /* Responsive adjustments */
 @media (max-width: 992px) {
     .hero {
-        height: 400px;
+        padding-top: 70px;
+        padding-bottom: 170px;
     }
     
     .hero h1 {
-        font-size: 2.8rem;
+        font-size: 2.5rem;
+    }
+    
+    .car-detail-specs {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     }
 }
 
@@ -515,25 +797,44 @@ footer p {
     }
     
     .hero {
-        height: 350px;
+        padding-top: 60px;
+        padding-bottom: 300px; /* Increased to accommodate the multi-select boxes */
     }
     
     .hero h1 {
-        font-size: 2.2rem;
+        font-size: 2rem;
     }
     
     .hero p {
-        font-size: 1.2rem;
+        font-size: 1.1rem;
     }
     
     .search-container input {
-        padding: 15px 20px;
+        padding: 12px 15px;
+    }
+
+    .search-filter-container {
+        padding: 1rem;
+    }
+    
+    .car-detail-specs {
+        grid-template-columns: 1fr;
+    }
+    
+    .car-detail-name {
+        font-size: 1.8rem;
+    }
+    
+    .car-detail-image, 
+    .car-detail-info {
+        padding: 1.5rem;
     }
 }
 
 @media (max-width: 480px) {
     .hero {
-        height: 300px;
+        padding-top: 50px;
+        padding-bottom: 400px; /* Further increased for mobile multi-select */
     }
     
     .search-container {
@@ -541,11 +842,29 @@ footer p {
     }
     
     .search-container input {
-        padding: 12px 15px;
-        font-size: 1rem;
+        padding: 10px 15px;
+        font-size: 0.9rem;
     }
     
     .search-button {
-        padding: 0 20px;
+        padding: 0 15px;
+    }
+    
+    .car-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .car-actions .button, 
+    .car-actions .buttonGreen, 
+    .car-actions .buttonRed {
+        width: 100%;
+        text-align: center;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Make multi-select smaller on mobile */
+    select[multiple] {
+        height: 80px;
     }
 }
