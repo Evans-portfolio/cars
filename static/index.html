@@ -192,6 +192,18 @@
         <section id="car-list">
             <div class="header-actions">
                 <h2>Car Models</h2>
+                <!-- Pagination setup -->
+                <div class="view-options">
+                    <form method="get" action="/">
+                        <label for="pageSize">Cars per page:</label>
+                        <select style="color: black;" name="pageSize" id="pageSize" onchange="this.form.submit()">
+                            <option value="12" {{if eq .PageSize 12}}selected{{end}}>12</option>
+                            <option value="24" {{if eq .PageSize 24}}selected{{end}}>24</option>
+                            <option value="48" {{if eq .PageSize 48}}selected{{end}}>48</option>
+                            <option value="96" {{if eq .PageSize 96}}selected{{end}}>96</option>
+                        </select>
+                    </form>
+                </div>
                 <div class="view-options">
                     <a href="/?view=grid{{ if .ActiveFilters.Search }}&search={{.ActiveFilters.Search}}{{ end }}
                         {{ range $manuId := .ActiveFilters.Manufacturers }}&manufacturer={{ $manuId }}{{ end }}
@@ -248,6 +260,21 @@
                 <div class="no-results">No cars match your filter criteria.</div>
                 {{ end }}
             </div>
+
+            <div class="view-options">
+                {{if gt .TotalPages 1}}
+                  {{if gt .CurrentPage 1}}
+                    <a href="?page={{sub .CurrentPage 1}}&pageSize={{.PageSize}}">Previous</a>
+                  {{end}}
+              
+                  Page {{.CurrentPage}} of {{.TotalPages}}
+              
+                  {{if lt .CurrentPage .TotalPages}}
+                    <a href="?page={{add .CurrentPage 1}}&pageSize={{.PageSize}}">Next</a>
+                  {{end}}
+                {{end}}
+              </div>
+
         </section>
     </main>
 

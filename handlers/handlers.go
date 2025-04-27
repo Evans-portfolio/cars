@@ -124,6 +124,39 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 		currentFilters.Drivetrains,
 	)
 
+	// --- Pagination ---
+// Get page number and page size from URL query
+pageStr := r.URL.Query().Get("page")
+page, err := strconv.Atoi(pageStr)
+if err != nil || page < 1 {
+    page = 1
+}
+
+// Get page size from URL query, default to 12 if not provided
+pageSizeStr := r.URL.Query().Get("pageSize")
+pageSize, err := strconv.Atoi(pageSizeStr)
+if err != nil || pageSize < 1 {
+    pageSize = 12 // Default to 12 if invalid or not present
+}
+
+// Calculate start and end indices for pagination
+start := (page - 1) * pageSize
+end := start + pageSize
+
+if start > len(filteredCars) {
+    start = len(filteredCars)
+}
+if end > len(filteredCars) {
+    end = len(filteredCars)
+}
+
+// Slice the filtered cars for the current page
+carsOnPage := filteredCars[start:end]
+
+// Calculate total pages
+totalPages := (len(filteredCars) + pageSize - 1) / pageSize
+
+
 	// --- Prepare and parse the HTML template ---
 	tmpl := template.Must(template.New("index.html").Funcs(template.FuncMap{
 		// Helper function to check if a given value is selected in the filter
@@ -135,6 +168,9 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			return false
 		},
+		// For pagination feature.
+		"add": func(a, b int) int { return a + b },
+		"sub": func(a, b int) int { return a - b },
 		// Helper to get the manufacturer name by ID
 		"getManufacturerName": func(idStr string, manuList []Manufacturer) string {
 			id, err := strconv.Atoi(idStr)
@@ -172,16 +208,20 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 			StatusText: http.StatusText(http.StatusOK),
 			ErrorMsg:   "",
 		},
-		"Cars":             filteredCars,
-		"Manufacturers":    manufacturers,
-		"Categories":       categories,
-		"SelectedCars":     selectedCars,
-		"ViewMode":         view,
-		"Years":            uniqueYears,
-		"ActiveFilters":    currentFilters,
+		"Cars":       carsOnPage,
+		"Manufacturers": manufacturers,
+		"Categories": categories,
+		"SelectedCars": selectedCars,
+		"ViewMode":   view,
+		"Years":      uniqueYears,
+		"ActiveFilters": currentFilters,
+		"PageSize":   pageSize, // Add PageSize
+		"CurrentPage": page,
+		"TotalPages": totalPages,
 		"AllTransmissions": []string{"Automatic", "Manual"},
 		"AllDrivetrains":   []string{"Front-Wheel Drive", "Rear-Wheel Drive", "All-Wheel Drive"},
 	}
+	
 
 	// --- Execute the template and render the page ---
 	err = tmpl.Execute(w, data)
