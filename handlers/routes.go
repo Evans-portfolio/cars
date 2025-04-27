@@ -21,7 +21,7 @@ func Routes() {
 	http.HandleFunc("/compare", ComparePageHandler)
 
 	// View car details and save preference
-	http.HandleFunc("/car-detail", ViewCarHandler)
+	http.HandleFunc("/view", ViewCarHandler)
 
 	http.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
 		// Send an HTTP 404 Not Found response.
