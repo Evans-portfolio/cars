@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cars/handlers"
 	"cars/helpers"
 	"context"
 	"flag"
@@ -46,7 +45,7 @@ func main() {
 	}
 
 	// Register HTTP handlers (routes)
-	handlers.Routes()
+	Routes()
 
 	// Start background goroutine for processing status and error channels
 	go ProcessData()
