@@ -124,6 +124,59 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 		currentFilters.Drivetrains,
 	)
 
+	// --- Pagination ---
+	const carsPerPage = 10
+	page := 1 // Default to first page
+
+	// Get page from query parameters
+	if pageParam := r.URL.Query().Get("page"); pageParam != "" {
+		if pageNum, err := strconv.Atoi(pageParam); err == nil && pageNum > 0 {
+			page = pageNum
+		}
+	}
+
+	// Calculate total pages
+	totalCars := len(filteredCars)
+	totalPages := (totalCars + carsPerPage - 1) / carsPerPage // Ceiling division
+
+	// Ensure page is within valid range
+	if page > totalPages && totalPages > 0 {
+		page = totalPages
+	}
+
+	// Calculate start and end index for slicing
+	startIndex := (page - 1) * carsPerPage
+	endIndex := startIndex + carsPerPage
+	if endIndex > totalCars {
+		endIndex = totalCars
+	}
+
+	// Slice cars for current page
+	var paginatedCars []ExtendedCarModel
+	if startIndex < totalCars {
+		paginatedCars = filteredCars[startIndex:endIndex]
+	} else {
+		paginatedCars = []ExtendedCarModel{} // Empty slice if page is out of range
+	}
+
+	// --- URL builder for pagination ---
+	// buildURLWithPage creates a URL with the current query parameters but replaces the page parameter
+	buildURLWithPage := func(r *http.Request, page int) string {
+		// Get a copy of the current query values
+		q := r.URL.Query()
+		
+		// Set the page parameter
+		q.Set("page", strconv.Itoa(page))
+		
+		// Return the updated URL with query string
+		return "?" + q.Encode()
+	}
+
+	// Create a closure for the template to use
+	buildPaginationURL := func(page int) string {
+		return buildURLWithPage(r, page)
+	}
+
 	// --- Prepare and parse the HTML template ---
 	tmpl := template.Must(template.New("index.html").Funcs(template.FuncMap{
 		// Helper function to check if a given value is selected in the filter
@@ -161,6 +214,47 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			return "Unknown"
 		},
+		// Add these helper functions for pagination
+		"add": func(a, b int) int {
+			return a + b
+		},
+		"sub": func(a, b int) int {
+			return a - b
+		},
+		"mul": func(a, b int) int {
+			return a * b
+		},
+		"min": func(a, b int) int {
+			if a < b {
+				return a
+			}
+			return b
+		},
+		"paginationRange": func(currentPage, totalPages int) []int {
+			var pages []int
+			
+			// Show maximum 5 page numbers
+			start := currentPage - 2
+			if start < 1 {
+				start = 1
+			}
+			
+			end := start + 4
+			if end > totalPages {
+				end = totalPages
+				// Adjust start to still show 5 pages if possible
+				start = end - 4
+				if start < 1 {
+					start = 1
+				}
+			}
+			
+			for i := start; i <= end; i++ {
+				pages = append(pages, i)
+			}
+			
+			return pages
+		},
 	}).ParseFiles("static/index.html"))
 
 	// --- Prepare the data to be injected into the template ---
@@ -172,7 +266,7 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 			StatusText: http.StatusText(http.StatusOK),
 			ErrorMsg:   "",
 		},
-		"Cars":             filteredCars,
+		"Cars":             paginatedCars,
 		"Manufacturers":    manufacturers,
 		"Categories":       categories,
 		"SelectedCars":     selectedCars,
@@ -181,6 +275,13 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 		"ActiveFilters":    currentFilters,
 		"AllTransmissions": []string{"Automatic", "Manual"},
 		"AllDrivetrains":   []string{"Front-Wheel Drive", "Rear-Wheel Drive", "All-Wheel Drive"},
+		// Add pagination data
+		"Pagination": map[string]interface{}{
+			"CurrentPage": page,
+			"TotalPages":  totalPages,
+			"TotalCars":   totalCars,
+		},
+		"BuildPaginationURL": buildPaginationURL,
 	}
 
 	// --- Execute the template and render the page ---

@@ -21,7 +21,7 @@
             <div class="search-filter-container">
                 <!-- Search Box -->
                 <form action="/" method="GET" class="search-container">
-                    <input type="text" name="search" placeholder="Search for car models" value="{{.ActiveFilters.Search}}">
+                    <input type="text" name="search" placeholder="Search across all car details" value="{{.ActiveFilters.Search}}">
                     <button type="submit" class="search-button"><i class="fas fa-search"></i></button>
 
                     {{ $active := .ActiveFilters }}
@@ -32,6 +32,27 @@
                     {{ range $drive := $active.Drivetrains }}<input type="hidden" name="drivetrain" value="{{ $drive }}">{{ end }}
                     {{ if .ViewMode }}<input type="hidden" name="view" value="{{.ViewMode}}">{{ end }}
                 </form>
+
+                <!-- Search Tips -->
+                <div class="search-tips">
+                    <button id="searchInfoToggle" class="search-info-toggle">
+                        <i class="fas fa-info-circle"></i> Search Tips
+                    </button>
+                    <div id="searchInfoPanel" class="search-info-panel" style="display: none;">
+                        <h4>The search function looks for your term in these fields:</h4>
+                        <ul>
+                            <li>Car Model Name</li>
+                            <li>Manufacturer</li>
+                            <li>Category/Type</li>
+                            <li>Year</li>
+                            <li>Engine</li>
+                            <li>Transmission</li>
+                            <li>Drivetrain</li>
+                            <li>Horsepower</li>
+                        </ul>
+                        <p class="search-example">Example: Type "automatic" to find all cars with automatic transmission</p>
+                    </div>
+                </div>
 
                 <!-- Filter Section -->
                 <div class="filters-header">
@@ -237,8 +258,7 @@
                             {{ else }}
                             <a href="/toggle-compare?id={{.ID}}&action=add" class="buttonGreen">Add to Compare</a>
                             {{ end }}
-            <a href="/view?id={{.ID}}" class="button">View Details</a>
-
+                            <a href="/view?id={{.ID}}" class="button">View Details</a>
                         </div>
                     </div>
                     
@@ -248,6 +268,56 @@
                 <div class="no-results">No cars match your filter criteria.</div>
                 {{ end }}
             </div>
+
+            <!-- Pagination -->
+            {{ if gt .Pagination.TotalPages 1 }}
+            <div class="pagination">
+                <div class="pagination-info">
+                    Showing {{ if gt .Pagination.TotalCars 0 }}{{ add (mul (sub .Pagination.CurrentPage 1) 10) 1 }}-{{ min (mul .Pagination.CurrentPage 10) .Pagination.TotalCars }}{{ else }}0{{ end }} of {{ .Pagination.TotalCars }} cars
+                </div>
+                <div class="pagination-controls">
+                    {{ if gt .Pagination.CurrentPage 1 }}
+                        <a href="{{ $.BuildPaginationURL 1 }}" class="pagination-button" title="First page">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                        <a href="{{ $.BuildPaginationURL (sub .Pagination.CurrentPage 1) }}" class="pagination-button" title="Previous page">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    {{ else }}
+                        <span class="pagination-button disabled">
+                            <i class="fas fa-angle-double-left"></i>
+                        </span>
+                        <span class="pagination-button disabled">
+                            <i class="fas fa-angle-left"></i>
+                        </span>
+                    {{ end }}
+                    
+                    {{ range $i := paginationRange .Pagination.CurrentPage .Pagination.TotalPages }}
+                        {{ if eq $i $.Pagination.CurrentPage }}
+                            <span class="pagination-button active">{{ $i }}</span>
+                        {{ else }}
+                            <a href="{{ $.BuildPaginationURL $i }}" class="pagination-button">{{ $i }}</a>
+                        {{ end }}
+                    {{ end }}
+                    
+                    {{ if lt .Pagination.CurrentPage .Pagination.TotalPages }}
+                        <a href="{{ $.BuildPaginationURL (add .Pagination.CurrentPage 1) }}" class="pagination-button" title="Next page">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                        <a href="{{ $.BuildPaginationURL .Pagination.TotalPages }}" class="pagination-button" title="Last page">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    {{ else }}
+                        <span class="pagination-button disabled">
+                            <i class="fas fa-angle-right"></i>
+                        </span>
+                        <span class="pagination-button disabled">
+                            <i class="fas fa-angle-double-right"></i>
+                        </span>
+                    {{ end }}
+                </div>
+            </div>
+            {{ end }}
         </section>
     </main>
 
@@ -256,6 +326,26 @@
             <p>&copy; 2025 Cars Viewer. All rights reserved.</p>
         </div>
     </footer>
+
+    <!-- JavaScript for search tips toggle -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInfoToggle = document.getElementById('searchInfoToggle');
+            const searchInfoPanel = document.getElementById('searchInfoPanel');
+            
+            if (searchInfoToggle && searchInfoPanel) {
+                searchInfoToggle.addEventListener('click', function() {
+                    if (searchInfoPanel.style.display === 'none') {
+                        searchInfoPanel.style.display = 'block';
+                        searchInfoToggle.innerHTML = '<i class="fas fa-times-circle"></i> Close Tips';
+                    } else {
+                        searchInfoPanel.style.display = 'none';
+                        searchInfoToggle.innerHTML = '<i class="fas fa-info-circle"></i> Search Tips';
+                    }
+                });
+            }
+        });
+    </script>
 </body>
 
 </html>
