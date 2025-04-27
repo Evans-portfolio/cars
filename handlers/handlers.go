@@ -195,17 +195,14 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 
 // ToggleCompareHandler adds or removes a car from the comparison list using cookies.
 func ToggleCompareHandler(w http.ResponseWriter, r *http.Request) {
-	// Only allow GET requests for toggling
 	if r.Method != http.MethodGet {
 		http.Error(w, "Invalid method", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// Extract car ID and action ("add" or "remove") from query parameters
 	carIDStr := r.URL.Query().Get("id")
 	action := r.URL.Query().Get("action")
 
-	// Parse car ID into an integer
 	carID, err := strconv.Atoi(carIDStr)
 	if err != nil {
 		helpers.RenderErrorPage(w, http.StatusBadRequest, "Invalid car ID")
@@ -215,42 +212,76 @@ func ToggleCompareHandler(w http.ResponseWriter, r *http.Request) {
 
 	HandlerStatusChannel <- fmt.Sprintf("ToggleCompareHandler: carID=%d, action=%s", carID, action)
 
-	// Load current selected cars from cookie (ignore error, fallback to empty if needed)
 	selectedCars, _ := GetSelectedCarsFromCookie(r)
-	HandlerStatusChannel <- fmt.Sprintf("Before toggle, selected: %v", selectedCars)
+	HandlerStatusChannel <- fmt.Sprintf("Before toggle, selected: %+v", selectedCars)
 
-	// If car is already selected, remove it
 	if _, exists := selectedCars[carID]; exists {
 		delete(selectedCars, carID)
-	} else if action == "add" { // Otherwise, if action is "add", add the car
-		// Enforce maximum selection limit (7 cars)
+		HandlerStatusChannel <- fmt.Sprintf("Car ID %d removed from selection", carID)
+	} else if action == "add" {
 		if len(selectedCars) >= 7 {
 			helpers.RenderErrorPage(w, http.StatusBadRequest, "Can only compare up to 7 cars")
 			HandlerErrorChannel <- http.StatusBadRequest
 			return
 		}
-		// Fetch latest car data, manufacturers, and categories
-		cars, _ := FetchData[CarModels](CarsEndpoint)
-		manufacturers, _ := FetchData[Manufacturer](ManufacturersEndpoint)
-		categories, _ := FetchData[Category](CategoriesEndpoint)
 
-		// Find the car with the matching ID and add it to selected list
+		// Fetch necessary data with error checking
+		cars, err := FetchData[CarModels](CarsEndpoint)
+		if err != nil {
+			helpers.RenderErrorPage(w, http.StatusInternalServerError, "Failed to fetch cars")
+			HandlerErrorChannel <- http.StatusInternalServerError
+			return
+		}
+		manufacturers, err := FetchData[Manufacturer](ManufacturersEndpoint)
+		if err != nil {
+			helpers.RenderErrorPage(w, http.StatusInternalServerError, "Failed to fetch manufacturers")
+			HandlerErrorChannel <- http.StatusInternalServerError
+			return
+		}
+		categories, err := FetchData[Category](CategoriesEndpoint)
+		if err != nil {
+			helpers.RenderErrorPage(w, http.StatusInternalServerError, "Failed to fetch categories")
+			HandlerErrorChannel <- http.StatusInternalServerError
+			return
+		}
+
+		// Add the car
+		found := false
 		for _, car := range cars {
 			if car.ID == carID {
 				selectedCars[carID] = EnrichCar(car, manufacturers, categories, selectedCars)
+				found = true
 				break
 			}
 		}
+
+		if !found {
+			helpers.RenderErrorPage(w, http.StatusNotFound, "Car not found")
+			HandlerErrorChannel <- http.StatusNotFound
+			return
+		}
+
+		HandlerStatusChannel <- fmt.Sprintf("Car ID %d added to selection", carID)
 	}
 
-	// Save the updated selected cars back to cookie
-	SaveSelectedCarsToCookie(w, selectedCars)
+	if err := SaveSelectedCarsToCookie(w, selectedCars); err != nil {
+		helpers.RenderErrorPage(w, http.StatusInternalServerError, "Failed to save selection")
+		HandlerErrorChannel <- http.StatusInternalServerError
+		return
+	}
 
-	// Redirect user back to the previous page
-	http.Redirect(w, r, r.Referer(), http.StatusSeeOther)
+	// Check referer before redirecting
+	referer := r.Referer()
+	if referer == "" {
+		http.Error(w, "Bad Request: Missing Referer header", http.StatusBadRequest)
+		HandlerErrorChannel <- http.StatusBadRequest
+		return
+	}
+
+	HandlerStatusChannel <- fmt.Sprintf("Redirecting back to %s", referer)
+	http.Redirect(w, r, referer, http.StatusSeeOther)
 }
 
-// ViewCarHandler displays the details of a single car.
 func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
 	// Extract car ID from query parameters
 	carIDStr := r.URL.Query().Get("id")
@@ -271,12 +302,21 @@ func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
 	manufacturers, _ := FetchData[Manufacturer](ManufacturersEndpoint)
 	categories, _ := FetchData[Category](CategoriesEndpoint)
 
+	// Load selected cars from cookie
+	//selectedCars, _ := GetSelectedCarsFromCookie(r)
+
+	selectedCars := make(map[int]ExtendedCarModel)
+
+	if cookieCars, err := GetSelectedCarsFromCookie(r); err == nil {
+		selectedCars = cookieCars
+	}
+
 	// Search for the specific car by ID
 	var selectedCar ExtendedCarModel
 	found := false
 	for _, car := range cars {
 		if car.ID == carID {
-			selectedCar = EnrichCar(car, manufacturers, categories, nil)
+			selectedCar = EnrichCar(car, manufacturers, categories, selectedCars)
 			found = true
 			break
 		}
@@ -288,12 +328,19 @@ func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Check if the car is selected for comparison
+	_, isSelected := selectedCars[carID]
+	if _, exists := selectedCars[carID]; exists {
+		isSelected = true
+	}
+
 	// Parse the car detail HTML template
 	tmpl := template.Must(template.ParseFiles("static/car-detail.html"))
 
 	// Prepare template data
 	data := map[string]interface{}{
-		"Car": selectedCar,
+		"Car":        selectedCar,
+		"IsSelected": isSelected,
 	}
 
 	// Execute the template and render the page

@@ -78,7 +78,11 @@
                         
                         <div class="car-detail-actions">
                             <a href="/" class="button">← Back to browse</a>
+                            {{ if .IsSelected }}
+                            <a href="/toggle-compare?id={{.Car.ID}}&action=remove" class="buttonRed">Remove Compare</a>
+                            {{ else }}
                             <a href="/toggle-compare?id={{.Car.ID}}&action=add" class="buttonGreen">Add to Compare</a>
+                            {{ end }}
                         </div>
                     </div>
                 </div>
