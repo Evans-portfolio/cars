@@ -10,28 +10,49 @@
 </head>
 
 <body>
-    <!-- Hero section with search overlay -->
-    <div class="hero">
-        <div class="overlay"></div>
-        <div class="hero-content">
-            <h1>Cars Viewer</h1>
-            <p>{{.PageData.Message}}</p>
-            
-            <!-- Search and Filter Container - Inside Hero -->
-            <div class="search-filter-container">
-                <!-- Search Box -->
-                <form action="/" method="GET" class="search-container">
-                    <input type="text" name="search" placeholder="Search for car models" value="{{.ActiveFilters.Search}}">
-                    <button type="submit" class="search-button"><i class="fas fa-search"></i></button>
+<!-- Hero section with search overlay -->
+<div class="hero">
+    <div class="overlay"></div>
+    <div class="hero-content">
+        <h1>Cars Viewer</h1>
+        <p>{{.PageData.Message}}</p>
+        
+        <!-- Search and Filter Container - Inside Hero -->
+        <div class="search-filter-container">
+            <!-- Search Box -->
+            <form action="/" method="GET" class="search-container">
+                <input type="text" name="search" placeholder="Search across all car details" value="{{.ActiveFilters.Search}}">
+                <button type="submit" class="search-button"><i class="fas fa-search"></i></button>
 
-                    {{ $active := .ActiveFilters }}
-                    {{ range $manuId := $active.Manufacturers }}<input type="hidden" name="manufacturer" value="{{ $manuId }}">{{ end }}
-                    {{ range $catId := $active.Categories }}<input type="hidden" name="category" value="{{ $catId }}">{{ end }}
-                    {{ range $year := $active.Years }}<input type="hidden" name="year" value="{{ $year }}">{{ end }}
-                    {{ range $trans := $active.Transmissions }}<input type="hidden" name="transmission" value="{{ $trans }}">{{ end }}
-                    {{ range $drive := $active.Drivetrains }}<input type="hidden" name="drivetrain" value="{{ $drive }}">{{ end }}
-                    {{ if .ViewMode }}<input type="hidden" name="view" value="{{.ViewMode}}">{{ end }}
-                </form>
+                {{ $active := .ActiveFilters }}
+                {{ range $manuId := $active.Manufacturers }}<input type="hidden" name="manufacturer" value="{{ $manuId }}">{{ end }}
+                {{ range $catId := $active.Categories }}<input type="hidden" name="category" value="{{ $catId }}">{{ end }}
+                {{ range $year := $active.Years }}<input type="hidden" name="year" value="{{ $year }}">{{ end }}
+                {{ range $trans := $active.Transmissions }}<input type="hidden" name="transmission" value="{{ $trans }}">{{ end }}
+                {{ range $drive := $active.Drivetrains }}<input type="hidden" name="drivetrain" value="{{ $drive }}">{{ end }}
+                {{ if .ViewMode }}<input type="hidden" name="view" value="{{.ViewMode}}">{{ end }}
+            </form>
+
+            <!-- Search Tips -->
+            <div class="search-tips">
+                <button id="searchInfoToggle" class="search-info-toggle">
+                    <i class="fas fa-info-circle"></i> Search Tips
+                </button>
+                <div id="searchInfoPanel" class="search-info-panel" style="display: none;">
+                    <h4>The search function looks for your term in these fields:</h4>
+                    <ul>
+                        <li>Car Model Name</li>
+                        <li>Manufacturer</li>
+                        <li>Category/Type</li>
+                        <li>Year</li>
+                        <li>Engine</li>
+                        <li>Transmission</li>
+                        <li>Drivetrain</li>
+                        <li>Horsepower</li>
+                    </ul>
+                    <p class="search-example">Example: Type "automatic" to find all cars with automatic transmission</p>
+                </div>
+            </div>
 
                 <!-- Filter Section -->
                 <div class="filters-header">
@@ -283,6 +304,25 @@
             <p>&copy; 2025 Cars Viewer. All rights reserved.</p>
         </div>
     </footer>
+        <!-- JavaScript for search tips toggle -->
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const searchInfoToggle = document.getElementById('searchInfoToggle');
+                const searchInfoPanel = document.getElementById('searchInfoPanel');
+                
+                if (searchInfoToggle && searchInfoPanel) {
+                    searchInfoToggle.addEventListener('click', function() {
+                        if (searchInfoPanel.style.display === 'none') {
+                            searchInfoPanel.style.display = 'block';
+                            searchInfoToggle.innerHTML = '<i class="fas fa-times-circle"></i> Close Tips';
+                        } else {
+                            searchInfoPanel.style.display = 'none';
+                            searchInfoToggle.innerHTML = '<i class="fas fa-info-circle"></i> Search Tips';
+                        }
+                    });
+                }
+            });
+        </script>
 </body>
 
 </html>
