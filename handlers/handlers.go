@@ -204,8 +204,6 @@ totalPages := (len(filteredCars) + pageSize - 1) / pageSize
 		"PageData": helpers.PageData{
 			Title:      "Cars Viewer",
 			Message:    "Discover your perfect ride",
-			StatusCode: http.StatusOK,
-			StatusText: http.StatusText(http.StatusOK),
 			ErrorMsg:   "",
 		},
 		"Cars":       carsOnPage,
@@ -227,7 +225,7 @@ totalPages := (len(filteredCars) + pageSize - 1) / pageSize
 	err = tmpl.Execute(w, data)
 	if err != nil {
 		// Handle template execution error
-		http.Error(w, fmt.Sprintf("Failed to execute template: %v", err), http.StatusInternalServerError)
+		HandlerStatusChannel <- fmt.Sprintf("Template execution error: %v", err)
 		HandlerErrorChannel <- http.StatusInternalServerError
 		return
 	}
