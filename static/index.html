@@ -287,9 +287,11 @@
                         </div>
                         <div class="car-actions">
                             {{ if .IsSelected }}
-                            <a href="/toggle-compare?id={{.ID}}&action=remove" class="buttonRed">Remove Compare</a>
+                                <a href="/toggle-compare?id={{.ID}}&action=remove" class="buttonRed">Remove Compare</a>
+                            {{ else if ge (len $.SelectedCars) 7 }}
+                                <span class="buttonDisabled">Max 7 Cars</span>
                             {{ else }}
-                            <a href="/toggle-compare?id={{.ID}}&action=add" class="buttonGreen">Add to Compare</a>
+                                <a href="/toggle-compare?id={{.ID}}&action=add" class="buttonGreen">Add to Compare</a>
                             {{ end }}
                             <a href="/view?id={{.ID}}" class="button">View Details</a>
                         </div>

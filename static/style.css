@@ -145,6 +145,16 @@ p {
     outline: none;
 }
 
+.buttonDisabled {
+    display: inline-block;
+    padding: 10px 15px;
+    background-color: #ccc;
+    color: #666;
+    border-radius: 5px;
+    text-align: center;
+    cursor: not-allowed;
+}
+
 .search-button {
     background: var(--secondary-color);
     color: white;
