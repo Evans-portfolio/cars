@@ -131,30 +131,32 @@
                                 </select>
                             </div>
 
+                            <!-- Apply Filters button as a filter group -->
+                            <div class="filter-group">
+                                <label>Actions</label>
+                                <div class="filter-actions">
+                                    <button type="submit" class="filter-button">Apply Filters</button>
+                                </div>
+                            </div>
+
+                            <!-- Page Size Selector as a filter group -->
+                            <div class="filter-group">
+                                <label for="pageSize">Cars per page</label>
+                                <select name="pageSize" id="pageSize" onchange="this.form.submit()">
+                                    <option value="12" {{if eq .PageSize 12}}selected{{end}}>12</option>
+                                    <option value="24" {{if eq .PageSize 24}}selected{{end}}>24</option>
+                                    <option value="48" {{if eq .PageSize 48}}selected{{end}}>48</option>
+                                    <option value="96" {{if eq .PageSize 96}}selected{{end}}>96</option>
+                                </select>
+                            </div>
+
                             <input type="hidden" name="view" value="{{ .ViewMode }}">
 
                             <!-- Hidden fields to preserve any existing search -->
                             {{ if .ActiveFilters.Search }}
                             <input type="hidden" name="search" value="{{ .ActiveFilters.Search }}">
                             {{ end }}
-                            
-                            <div class="filter-actions">
-                                <button type="submit" class="filter-button">Apply Filters</button>
-                            </div>
                         </form>
-                        
-                        <!-- The page size selector is outside the filters grid -->
-                        <div class="filter-group" style="margin-top: 15px; text-align: center;">
-                            <form method="get" action="/">
-                                <label for="pageSize">Cars per page:</label>
-                                <select name="pageSize" id="pageSize" onchange="this.form.submit()" style="max-width: 200px; margin: 0 auto;">
-                                    <option value="12" {{if eq .PageSize 12}}selected{{end}}>12</option>
-                                    <option value="24" {{if eq .PageSize 24}}selected{{end}}>24</option>
-                                    <option value="48" {{if eq .PageSize 48}}selected{{end}}>48</option>
-                                    <option value="96" {{if eq .PageSize 96}}selected{{end}}>96</option>
-                                </select>
-                            </form>
-                        </div>
                     </div>
                 </details>
             </div>
