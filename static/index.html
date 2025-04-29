@@ -61,98 +61,104 @@
                     </div>
                 </div>
 
-                <!-- Filter Section -->
-                <div class="filters-header">
-                    <h2>Filter Options</h2>
-                </div>
+                <!-- Collapsible Filter Section using details/summary -->
+                <details id="filter-section" class="filter-collapsible">
+                    <summary class="filter-summary">
+                        <span class="filter-title">Filter Options</span>
+                        <span class="filter-arrow"></span>
+                    </summary>
                 
+                    <div id="filter-container">
+                        <!-- The filters class is needed for the grid layout -->
+                        <form method="GET" action="/" class="filters">
+                            <div class="filter-group">
+                                <label for="manufacturer">Manufacturer</label>
+                                <select name="manufacturer" id="manufacturer" multiple>
+                                    {{ range .Manufacturers }}
+                                    <option value="{{.ID}}" {{ if isFilterSelected $.ActiveFilters.Manufacturers
+                                        (printf "%d" .ID) }}selected{{ end }}>
+                                        {{.Name}}
+                                    </option>
+                                    {{ end }}
+                                </select>
+                            </div>
 
-                <form method="GET" action="/" class="filters">
-                    <div class="filter-container">
-                        <div class="filter-group">
-                            <label for="manufacturer">Manufacturer</label>
-                            <select name="manufacturer" id="manufacturer" multiple>
-                                {{ range .Manufacturers }}
-                                <option value="{{.ID}}" {{ if isFilterSelected $.ActiveFilters.Manufacturers
-                                    (printf "%d" .ID) }}selected{{ end }}>
-                                    {{.Name}}
-                                </option>
-                                {{ end }}
-                            </select>
-                        </div>
+                            <div class="filter-group">
+                                <label for="category">Type</label>
+                                <select name="category" id="category" multiple>
+                                    {{ range .Categories }}
+                                    <option value="{{.ID}}" {{ if isFilterSelected $.ActiveFilters.Categories (printf "%d"
+                                        .ID) }}selected{{ end }}>
+                                        {{.Name}}
+                                    </option>
+                                    {{ end }}
+                                </select>
+                            </div>
 
-                        <div class="filter-group">
-                            <label for="category">Type</label>
-                            <select name="category" id="category" multiple>
-                                {{ range .Categories }}
-                                <option value="{{.ID}}" {{ if isFilterSelected $.ActiveFilters.Categories (printf "%d"
-                                    .ID) }}selected{{ end }}>
-                                    {{.Name}}
-                                </option>
-                                {{ end }}
-                            </select>
-                        </div>
+                            <div class="filter-group">
+                                <label for="year">Year</label>
+                                <select name="year" id="year" multiple>
+                                    {{ range .Years }}
+                                    <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Years (printf "%d" .)
+                                        }}selected{{ end }}>
+                                        {{.}}
+                                    </option>
+                                    {{ end }}
+                                </select>
+                            </div>
 
-                        <div class="filter-group">
-                            <label for="year">Year</label>
-                            <select name="year" id="year" multiple>
-                                {{ range .Years }}
-                                <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Years (printf "%d" .)
-                                    }}selected{{ end }}>
-                                    {{.}}
-                                </option>
-                                {{ end }}
-                            </select>
-                        </div>
+                            <div class="filter-group">
+                                <label for="transmission">Transmission</label>
+                                <select name="transmission" id="transmission" multiple>
+                                    {{ range .AllTransmissions }}
+                                    <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Transmissions .
+                                        }}selected{{ end }}>
+                                        {{.}}
+                                    </option>
+                                    {{ end }}
+                                </select>
+                            </div>
 
-                        <div class="filter-group">
-                            <label for="transmission">Transmission</label>
-                            <select name="transmission" id="transmission" multiple>
-                                {{ range .AllTransmissions }}
-                                <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Transmissions .
-                                    }}selected{{ end }}>
-                                    {{.}}
-                                </option>
-                                {{ end }}
-                            </select>
-                        </div>
+                            <div class="filter-group">
+                                <label for="drivetrain">Drivetrain</label>
+                                <select name="drivetrain" id="drivetrain" multiple>
+                                    {{ range .AllDrivetrains }}
+                                    <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Drivetrains . }}selected{{
+                                        end }}>
+                                        {{.}}
+                                    </option>
+                                    {{ end }}
+                                </select>
+                            </div>
 
-                        <div class="filter-group">
-                            <label for="drivetrain">Drivetrain</label>
-                            <select name="drivetrain" id="drivetrain" multiple>
-                                {{ range .AllDrivetrains }}
-                                <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Drivetrains . }}selected{{
-                                    end }}>
-                                    {{.}}
-                                </option>
-                                {{ end }}
-                            </select>
-                        </div>
-                    
+                            <!-- Apply Filters button as a filter group -->
+                            <div class="filter-group">
+                                <label>Actions</label>
+                                <div class="filter-actions">
+                                    <button type="submit" class="filter-button">Apply Filters</button>
+                                </div>
+                            </div>
 
-                    <input type="hidden" name="view" value="{{ .ViewMode }}">
+                            <!-- Page Size Selector as a filter group -->
+                            <div class="filter-group">
+                                <label for="pageSize">Cars per page</label>
+                                <select name="pageSize" id="pageSize" onchange="this.form.submit()">
+                                    <option value="12" {{if eq .PageSize 12}}selected{{end}}>12</option>
+                                    <option value="24" {{if eq .PageSize 24}}selected{{end}}>24</option>
+                                    <option value="48" {{if eq .PageSize 48}}selected{{end}}>48</option>
+                                    <option value="96" {{if eq .PageSize 96}}selected{{end}}>96</option>
+                                </select>
+                            </div>
 
-                    <!-- Hidden fields to preserve any existing search -->
-                    {{ if .ActiveFilters.Search }}
-                    <input type="hidden" name="search" value="{{ .ActiveFilters.Search }}">
-                    {{ end }}
-                    <div class="filter-group">
-                    <button type="submit" class="filter-button">Apply Filters</button>
-                    </div>
-                </form>
-                    <!-- Pagination setup -->
-                    <div class="filter-group">
-                        <form method="get" action="/">
-                            <label for="pageSize">Cars per page:</label>
-                            <select name="pageSize" id="pageSize" onchange="this.form.submit()">
-                                <option value="12" {{if eq .PageSize 12}}selected{{end}}>12</option>
-                                <option value="24" {{if eq .PageSize 24}}selected{{end}}>24</option>
-                                <option value="48" {{if eq .PageSize 48}}selected{{end}}>48</option>
-                                <option value="96" {{if eq .PageSize 96}}selected{{end}}>96</option>
-                            </select>
+                            <input type="hidden" name="view" value="{{ .ViewMode }}">
+
+                            <!-- Hidden fields to preserve any existing search -->
+                            {{ if .ActiveFilters.Search }}
+                            <input type="hidden" name="search" value="{{ .ActiveFilters.Search }}">
+                            {{ end }}
                         </form>
                     </div>
-                </div>
+                </details>
             </div>
         </div>
     </div>
