@@ -195,22 +195,6 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			return "Unknown"
 		},
-		// Add these helper functions for pagination
-		"add": func(a, b int) int {
-			return a + b
-		},
-		"sub": func(a, b int) int {
-			return a - b
-		},
-		"mul": func(a, b int) int {
-			return a * b
-		},
-		"min": func(a, b int) int {
-			if a < b {
-				return a
-			}
-			return b
-		},
 		"paginationRange": func(currentPage, totalPages int) []int {
 			var pages []int
 			
@@ -261,9 +245,9 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 		"Pagination": map[string]interface{}{
 			"CurrentPage": page,
 			"TotalPages":  totalPages,
-			"TotalCars":   totalCars,
+
 		},
-		"BuildPaginationURL": buildPaginationURL,
+
 	}
 
 	// --- Execute the template and render the page ---
