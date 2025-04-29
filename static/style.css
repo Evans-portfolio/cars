@@ -227,24 +227,60 @@ p {
     font-weight: 500;
 }
 
-/* Filters Header - Light Colors for Dark Background */
-.filters-header {
+/* Collapsible Filter Styles using details/summary */
+.filter-collapsible {
+    width: 100%;
+    margin-top: 15px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    padding-top: 10px;
+}
+
+.filter-summary {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 15px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.filters-header h2 {
+    padding: 10px 0;
+    cursor: pointer;
+    list-style: none;
+    transition: var(--transition);
     color: white;
-    margin-bottom: 0;
+    font-weight: 600;
     font-size: 1.3rem;
+    outline: none;
 }
 
-/* Filter Container */
-.filter-container {
+.filter-summary::-webkit-details-marker {
+    display: none;
+}
+
+.filter-summary::after {
+    content: '▼';
+    font-size: 0.8rem;
+    transition: transform 0.3s ease;
+}
+
+details[open] .filter-summary::after {
+    content: '▲';
+}
+
+/* Animation for collapsing/expanding */
+#filter-container {
+    overflow: hidden;
+    transition: max-height 0.5s ease;
+    display: block; /* Changed from grid to block */
+    padding-top: 15px;
+}
+
+details[open] #filter-container {
+    max-height: 2000px; /* Large enough to contain all filters */
+}
+
+details:not([open]) #filter-container {
+    max-height: 0;
+}
+
+/* Filter form layout */
+.filters {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 1rem;
@@ -260,6 +296,14 @@ p {
     font-weight: 500;
     color: rgba(255, 255, 255, 0.9);
     font-size: 0.9rem;
+}
+
+/* Filter actions container */
+.filter-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 1rem;
+    grid-column: 1 / -1;
 }
 
 /* Dropdown Styling for Dark Background */
@@ -348,8 +392,6 @@ input:focus {
     text-decoration: none;
     display: inline-block;
     text-align: center;
-    /*margin-top: 1rem;*/
-    margin: 2rem;
 }
 
 .filter-button:hover {
@@ -906,7 +948,7 @@ footer p {
 }
 
 @media (max-width: 768px) {
-    .filter-container {
+    .filters {
         grid-template-columns: 1fr;
     }
     
