@@ -29,7 +29,7 @@ func DisplayHelp(){
 // DisplayHelp reads and displays help information from the "readme.md" file.
 func DisplayReadme() {
 	// Define the path to the help file
-	const readmeFilePath = "../readme.md"
+	const readmeFilePath = "readme.md"
 
 	// Attempt to read the help file
 	readmeFile, err := os.ReadFile(readmeFilePath)

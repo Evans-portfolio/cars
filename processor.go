@@ -7,7 +7,7 @@ import (
 	"log"
 )
 
-// ProcessData listens on three global channels and logs or exits based on the type of data.
+// ProcessData listens on global channels and logs or exits based on the type of data.
 func ProcessData() {
 
 	// Printing messages from handlers.go file
