@@ -3,6 +3,8 @@ package helpers
 type PageData struct {
 	Title   		string
 	Message 		string
+	StatusCode		int
+	StatusText		string
 	ErrorMsg 		string
 
 }
