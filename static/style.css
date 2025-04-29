@@ -336,9 +336,10 @@ input:focus {
     font-size: 0.95rem;
     font-weight: 500;
     text-decoration: none;
-    display: block;
+    display: inline-block;
     text-align: center;
-    margin-top: 1rem;
+    /*margin-top: 1rem;*/
+    margin: 2rem;
 }
 
 .filter-button:hover {

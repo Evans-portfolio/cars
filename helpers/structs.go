@@ -3,8 +3,6 @@ package helpers
 type PageData struct {
 	Title   		string
 	Message 		string
-	StatusCode 		int
-	StatusText 		string
 	ErrorMsg 		string
 
 }
@@ -13,8 +11,6 @@ type PageData struct {
 var DefaultPageData = PageData{
 	Title:   "Cars viewer",
 	Message: "Discover your perfect ride",
-	StatusCode: 200,
-	StatusText: "",
 	ErrorMsg: "",
 }
 

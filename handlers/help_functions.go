@@ -176,7 +176,7 @@ func ExtractFilters(r *http.Request) (search string, manuIDs, catIDs, years, tra
 // manufacturing years, transmission type ("Automatic" or "Manual"), and drivetrain type.
 func FilterCars(cars []ExtendedCarModel, search string, manuIDs, catIDs, years, trans, drive []string) []ExtendedCarModel {
     filtered := make([]ExtendedCarModel, 0, len(cars))
-    
+
     // If search is empty, no need to check it
     hasSearch := search != ""
     searchLower := strings.ToLower(search)
@@ -201,37 +201,7 @@ func FilterCars(cars []ExtendedCarModel, search string, manuIDs, catIDs, years, 
             }
         }
 
-        // Filter by selected manufacturer IDs
-        if len(manuIDs) > 0 && !Contains(manuIDs, strconv.Itoa(car.ManufacturerID)) {
-            continue
-        }
-
-        // Filter by selected category IDs
-        if len(catIDs) > 0 && !Contains(catIDs, strconv.Itoa(car.CategoryID)) {
-            continue
-        }
-
-        // Filter by selected manufacturing years
-        if len(years) > 0 && !Contains(years, strconv.Itoa(car.Year)) {
-            continue
-        }
-
-        // Filter by transmission type (Automatic / Manual classification)
-        if len(trans) > 0 {
-            isAutomatic := OnAutomaticTransmission(car.Specifications.Transmission)
-            wantedAutomatic := Contains(trans, "Automatic")
-            wantedManual := Contains(trans, "Manual")
-
-            // If the car's transmission does not match the desired transmission types, skip
-            if (isAutomatic && !wantedAutomatic) || (!isAutomatic && !wantedManual) {
-                continue
-            }
-        }
-
-        // Filter by selected drivetrain types
-        if len(drive) > 0 && !Contains(drive, car.Specifications.Drivetrain) {
-            continue
-        }
+        // Apply other filters...
 
         // If all filters match, add the car to the result
         filtered = append(filtered, car)

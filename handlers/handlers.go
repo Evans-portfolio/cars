@@ -7,8 +7,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-
-	"cars/helpers" // Oletan, että tämä sisältää virhesivun renderöinnin
+	"cars/helpers"
 )
 
 // HandlerStatusChannel transmits status messages (e.g., for logging or diagnostics)
@@ -125,57 +124,36 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	)
 
 	// --- Pagination ---
-	const carsPerPage = 10
-	page := 1 // Default to first page
-
-	// Get page from query parameters
-	if pageParam := r.URL.Query().Get("page"); pageParam != "" {
-		if pageNum, err := strconv.Atoi(pageParam); err == nil && pageNum > 0 {
-			page = pageNum
-		}
+	// Get page number and page size from URL query
+	pageStr := r.URL.Query().Get("page")
+	page, err := strconv.Atoi(pageStr)
+	if err != nil || page < 1 {
+		page = 1
 	}
+
+	// Get page size from URL query, default to 12 if not provided
+	pageSizeStr := r.URL.Query().Get("pageSize")
+	pageSize, err := strconv.Atoi(pageSizeStr)
+	if err != nil || pageSize < 1 {
+		pageSize = 12 // Default to 12 if invalid or not present
+	}
+
+	// Calculate start and end indices for pagination
+	start := (page - 1) * pageSize
+	end := start + pageSize
+
+	if start > len(filteredCars) {
+		start = len(filteredCars)
+	}
+	if end > len(filteredCars) {
+		end = len(filteredCars)
+	}
+
+	// Slice the filtered cars for the current page
+	carsOnPage := filteredCars[start:end]
 
 	// Calculate total pages
-	totalCars := len(filteredCars)
-	totalPages := (totalCars + carsPerPage - 1) / carsPerPage // Ceiling division
-
-	// Ensure page is within valid range
-	if page > totalPages && totalPages > 0 {
-		page = totalPages
-	}
-
-	// Calculate start and end index for slicing
-	startIndex := (page - 1) * carsPerPage
-	endIndex := startIndex + carsPerPage
-	if endIndex > totalCars {
-		endIndex = totalCars
-	}
-
-	// Slice cars for current page
-	var paginatedCars []ExtendedCarModel
-	if startIndex < totalCars {
-		paginatedCars = filteredCars[startIndex:endIndex]
-	} else {
-		paginatedCars = []ExtendedCarModel{} // Empty slice if page is out of range
-	}
-
-	// --- URL builder for pagination ---
-	// buildURLWithPage creates a URL with the current query parameters but replaces the page parameter
-	buildURLWithPage := func(r *http.Request, page int) string {
-		// Get a copy of the current query values
-		q := r.URL.Query()
-		
-		// Set the page parameter
-		q.Set("page", strconv.Itoa(page))
-		
-		// Return the updated URL with query string
-		return "?" + q.Encode()
-	}
-
-	// Create a closure for the template to use
-	buildPaginationURL := func(page int) string {
-		return buildURLWithPage(r, page)
-	}
+	totalPages := (len(filteredCars) + pageSize - 1) / pageSize
 
 	// --- Prepare and parse the HTML template ---
 	tmpl := template.Must(template.New("index.html").Funcs(template.FuncMap{
@@ -188,6 +166,9 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			return false
 		},
+		// For pagination feature.
+		"add": func(a, b int) int { return a + b },
+		"sub": func(a, b int) int { return a - b },
 		// Helper to get the manufacturer name by ID
 		"getManufacturerName": func(idStr string, manuList []Manufacturer) string {
 			id, err := strconv.Atoi(idStr)
@@ -260,19 +241,20 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	// --- Prepare the data to be injected into the template ---
 	data := map[string]interface{}{
 		"PageData": helpers.PageData{
-			Title:      "Cars Viewer",
-			Message:    "Discover your perfect ride",
-			StatusCode: http.StatusOK,
-			StatusText: http.StatusText(http.StatusOK),
-			ErrorMsg:   "",
+			Title:    "Cars Viewer",
+			Message:  "Discover your perfect ride",
+			ErrorMsg: "",
 		},
-		"Cars":             paginatedCars,
+		"Cars":             carsOnPage,
 		"Manufacturers":    manufacturers,
 		"Categories":       categories,
 		"SelectedCars":     selectedCars,
 		"ViewMode":         view,
 		"Years":            uniqueYears,
 		"ActiveFilters":    currentFilters,
+		"PageSize":         pageSize, // Add PageSize
+		"CurrentPage":      page,
+		"TotalPages":       totalPages,
 		"AllTransmissions": []string{"Automatic", "Manual"},
 		"AllDrivetrains":   []string{"Front-Wheel Drive", "Rear-Wheel Drive", "All-Wheel Drive"},
 		// Add pagination data
@@ -288,7 +270,7 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	err = tmpl.Execute(w, data)
 	if err != nil {
 		// Handle template execution error
-		http.Error(w, fmt.Sprintf("Failed to execute template: %v", err), http.StatusInternalServerError)
+		HandlerStatusChannel <- fmt.Sprintf("Template execution error: %v", err)
 		HandlerErrorChannel <- http.StatusInternalServerError
 		return
 	}
@@ -402,9 +384,6 @@ func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
 	// Fetch manufacturers and categories (errors ignored as not critical)
 	manufacturers, _ := FetchData[Manufacturer](ManufacturersEndpoint)
 	categories, _ := FetchData[Category](CategoriesEndpoint)
-
-	// Load selected cars from cookie
-	//selectedCars, _ := GetSelectedCarsFromCookie(r)
 
 	selectedCars := make(map[int]ExtendedCarModel)
 

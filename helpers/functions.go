@@ -87,8 +87,6 @@ func RenderErrorPage(w http.ResponseWriter, statusCode int, errorMsg string) {
 	data := PageData{
 			Title:      DefaultPageData.Title,    // Use default title.
 			Message:    DefaultPageData.Message,  // Use default message.
-			StatusCode: statusCode,              // Store the HTTP status code.
-			StatusText: statusText,              // Store the human-readable status text.
 			ErrorMsg:   errorMsg,                // Store the custom error message.
 	}
 

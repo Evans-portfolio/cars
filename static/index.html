@@ -16,20 +16,25 @@
         <div class="hero-content">
             <h1>Cars Viewer</h1>
             <p>{{.PageData.Message}}</p>
-            
+
             <!-- Search and Filter Container - Inside Hero -->
             <div class="search-filter-container">
                 <!-- Search Box -->
                 <form action="/" method="GET" class="search-container">
-                    <input type="text" name="search" placeholder="Search across all car details" value="{{.ActiveFilters.Search}}">
+                    <input type="text" name="search" placeholder="Search across all car details"
+                        value="{{.ActiveFilters.Search}}">
                     <button type="submit" class="search-button"><i class="fas fa-search"></i></button>
 
                     {{ $active := .ActiveFilters }}
-                    {{ range $manuId := $active.Manufacturers }}<input type="hidden" name="manufacturer" value="{{ $manuId }}">{{ end }}
-                    {{ range $catId := $active.Categories }}<input type="hidden" name="category" value="{{ $catId }}">{{ end }}
+                    {{ range $manuId := $active.Manufacturers }}<input type="hidden" name="manufacturer"
+                        value="{{ $manuId }}">{{ end }}
+                    {{ range $catId := $active.Categories }}<input type="hidden" name="category" value="{{ $catId }}">{{
+                    end }}
                     {{ range $year := $active.Years }}<input type="hidden" name="year" value="{{ $year }}">{{ end }}
-                    {{ range $trans := $active.Transmissions }}<input type="hidden" name="transmission" value="{{ $trans }}">{{ end }}
-                    {{ range $drive := $active.Drivetrains }}<input type="hidden" name="drivetrain" value="{{ $drive }}">{{ end }}
+                    {{ range $trans := $active.Transmissions }}<input type="hidden" name="transmission"
+                        value="{{ $trans }}">{{ end }}
+                    {{ range $drive := $active.Drivetrains }}<input type="hidden" name="drivetrain"
+                        value="{{ $drive }}">{{ end }}
                     {{ if .ViewMode }}<input type="hidden" name="view" value="{{.ViewMode}}">{{ end }}
                 </form>
 
@@ -38,6 +43,7 @@
                     <button id="searchInfoToggle" class="search-info-toggle">
                         <i class="fas fa-info-circle"></i> Search Tips
                     </button>
+                    <br /><br />
                     <div id="searchInfoPanel" class="search-info-panel" style="display: none;">
                         <h4>The search function looks for your term in these fields:</h4>
                         <ul>
@@ -50,7 +56,8 @@
                             <li>Drivetrain</li>
                             <li>Horsepower</li>
                         </ul>
-                        <p class="search-example">Example: Type "automatic" to find all cars with automatic transmission</p>
+                        <p class="search-example">Example: Type "automatic" to find all cars with automatic transmission
+                        </p>
                     </div>
                 </div>
 
@@ -58,6 +65,7 @@
                 <div class="filters-header">
                     <h2>Filter Options</h2>
                 </div>
+                
 
                 <form method="GET" action="/" class="filters">
                     <div class="filter-container">
@@ -65,7 +73,8 @@
                             <label for="manufacturer">Manufacturer</label>
                             <select name="manufacturer" id="manufacturer" multiple>
                                 {{ range .Manufacturers }}
-                                <option value="{{.ID}}" {{ if isFilterSelected $.ActiveFilters.Manufacturers (printf "%d" .ID) }}selected{{ end }}>
+                                <option value="{{.ID}}" {{ if isFilterSelected $.ActiveFilters.Manufacturers
+                                    (printf "%d" .ID) }}selected{{ end }}>
                                     {{.Name}}
                                 </option>
                                 {{ end }}
@@ -76,7 +85,8 @@
                             <label for="category">Type</label>
                             <select name="category" id="category" multiple>
                                 {{ range .Categories }}
-                                <option value="{{.ID}}" {{ if isFilterSelected $.ActiveFilters.Categories (printf "%d" .ID) }}selected{{ end }}>
+                                <option value="{{.ID}}" {{ if isFilterSelected $.ActiveFilters.Categories (printf "%d"
+                                    .ID) }}selected{{ end }}>
                                     {{.Name}}
                                 </option>
                                 {{ end }}
@@ -87,7 +97,8 @@
                             <label for="year">Year</label>
                             <select name="year" id="year" multiple>
                                 {{ range .Years }}
-                                <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Years (printf "%d" .) }}selected{{ end }}>
+                                <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Years (printf "%d" .)
+                                    }}selected{{ end }}>
                                     {{.}}
                                 </option>
                                 {{ end }}
@@ -98,7 +109,8 @@
                             <label for="transmission">Transmission</label>
                             <select name="transmission" id="transmission" multiple>
                                 {{ range .AllTransmissions }}
-                                <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Transmissions . }}selected{{ end }}>
+                                <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Transmissions .
+                                    }}selected{{ end }}>
                                     {{.}}
                                 </option>
                                 {{ end }}
@@ -109,23 +121,38 @@
                             <label for="drivetrain">Drivetrain</label>
                             <select name="drivetrain" id="drivetrain" multiple>
                                 {{ range .AllDrivetrains }}
-                                <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Drivetrains . }}selected{{ end }}>
+                                <option value="{{.}}" {{ if isFilterSelected $.ActiveFilters.Drivetrains . }}selected{{
+                                    end }}>
                                     {{.}}
                                 </option>
                                 {{ end }}
                             </select>
                         </div>
-                    </div>
+                    
 
                     <input type="hidden" name="view" value="{{ .ViewMode }}">
-                    
+
                     <!-- Hidden fields to preserve any existing search -->
                     {{ if .ActiveFilters.Search }}
                     <input type="hidden" name="search" value="{{ .ActiveFilters.Search }}">
                     {{ end }}
-
+                    <div class="filter-group">
                     <button type="submit" class="filter-button">Apply Filters</button>
+                    </div>
                 </form>
+                    <!-- Pagination setup -->
+                    <div class="filter-group">
+                        <form method="get" action="/">
+                            <label for="pageSize">Cars per page:</label>
+                            <select name="pageSize" id="pageSize" onchange="this.form.submit()">
+                                <option value="12" {{if eq .PageSize 12}}selected{{end}}>12</option>
+                                <option value="24" {{if eq .PageSize 24}}selected{{end}}>24</option>
+                                <option value="48" {{if eq .PageSize 48}}selected{{end}}>48</option>
+                                <option value="96" {{if eq .PageSize 96}}selected{{end}}>96</option>
+                            </select>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -133,7 +160,8 @@
     <main class="container">
         <!-- Active Filters Display -->
         {{ $active := .ActiveFilters }}
-        {{ if or $active.Search $active.Manufacturers $active.Categories $active.Years $active.Transmissions $active.Drivetrains }}
+        {{ if or $active.Search $active.Manufacturers $active.Categories $active.Years $active.Transmissions
+        $active.Drivetrains }}
         <section id="filters">
             <div class="active-filters-container">
                 <h2>Active Filters:</h2>
@@ -148,7 +176,8 @@
                     {{ range $manuId := $active.Manufacturers }}
                     <li>
                         Manufacturer: {{ getManufacturerName $manuId $.Manufacturers }}
-                        <a href="/remove-filter?type=manufacturer&value={{ $manuId }}" class="remove-filter-link">[x]</a>
+                        <a href="/remove-filter?type=manufacturer&value={{ $manuId }}"
+                            class="remove-filter-link">[x]</a>
                     </li>
                     {{ end }}
 
@@ -191,17 +220,20 @@
             <div class="compare-bar">
                 <h2>Cars selected for compare: </h2>
                 {{ range $id, $car := .SelectedCars }}
-                <div style="display:inline-block; margin-right:10px; position: relative; text-align: center; vertical-align: top; margin-bottom: 10px;">
+                <div
+                    style="display:inline-block; margin-right:10px; position: relative; text-align: center; vertical-align: top; margin-bottom: 10px;">
                     <strong>{{$car.Name}}</strong><br>
                     <img src="{{$car.ImageURL}}" width="100" style="display: block; margin: 5px auto;">
                     <button class="close-button">
-                        <a href="/toggle-compare?id={{$car.ID}}&action=remove" style="text-decoration: none; color: inherit;">&times;</a>
+                        <a href="/toggle-compare?id={{$car.ID}}&action=remove"
+                            style="text-decoration: none; color: inherit;">&times;</a>
                     </button>
                 </div>
                 {{ end }}
                 <br />
                 <br />
-                <a href="/compare" class="button" style="text-decoration: none;">Compare Cars ({{len .SelectedCars}})</a>
+                <a href="/compare" class="button" style="text-decoration: none;">Compare Cars ({{len
+                    .SelectedCars}})</a>
                 {{ if gt (len .SelectedCars) 0 }}
                 <a href="/clear-compare" class="buttonRed" style="text-decoration: none;">Clear Comparison</a>
                 {{ end }}
@@ -219,8 +251,8 @@
                         {{ range $catId := .ActiveFilters.Categories }}&category={{ $catId }}{{ end }}
                         {{ range $year := .ActiveFilters.Years }}&year={{ $year }}{{ end }}
                         {{ range $trans := .ActiveFilters.Transmissions }}&transmission={{ $trans }}{{ end }}
-                        {{ range $drive := .ActiveFilters.Drivetrains }}&drivetrain={{ $drive }}{{ end }}" 
-                        class="button {{if eq .ViewMode "grid"}}active{{end}}" style="text-decoration: none;">
+                        {{ range $drive := .ActiveFilters.Drivetrains }}&drivetrain={{ $drive }}{{ end }}"
+                        class="button {{if eq .ViewMode " grid"}}active{{end}}" style="text-decoration: none;">
                         <i class="fas fa-th"></i> Grid
                     </a>
                     <a href="/?view=list{{ if .ActiveFilters.Search }}&search={{.ActiveFilters.Search}}{{ end }}
@@ -228,8 +260,8 @@
                         {{ range $catId := .ActiveFilters.Categories }}&category={{ $catId }}{{ end }}
                         {{ range $year := .ActiveFilters.Years }}&year={{ $year }}{{ end }}
                         {{ range $trans := .ActiveFilters.Transmissions }}&transmission={{ $trans }}{{ end }}
-                        {{ range $drive := .ActiveFilters.Drivetrains }}&drivetrain={{ $drive }}{{ end }}" 
-                        class="button {{if eq .ViewMode "list"}}active{{end}}" style="text-decoration: none;">
+                        {{ range $drive := .ActiveFilters.Drivetrains }}&drivetrain={{ $drive }}{{ end }}"
+                        class="button {{if eq .ViewMode " list"}}active{{end}}" style="text-decoration: none;">
                         <i class="fas fa-list"></i> List
                     </a>
                 </div>
@@ -239,7 +271,8 @@
                 {{ if .Cars }}
                 {{ range .Cars }}
                 <div class="car-card" data-id="{{.ID}}">
-                    <img src="{{.ImageURL}}" alt="{{.Name}}" class="car-image" onerror="this.onerror=null; this.src='/static/images/placeholder.svg';">
+                    <img src="{{.ImageURL}}" alt="{{.Name}}" class="car-image"
+                        onerror="this.onerror=null; this.src='/static/images/placeholder.svg';">
                     <div class="car-details">
                         <div class="car-name">{{.Name}}</div>
                         <div class="car-info">
@@ -261,7 +294,7 @@
                             <a href="/view?id={{.ID}}" class="button">View Details</a>
                         </div>
                     </div>
-                    
+
                 </div>
                 {{ end }}
                 {{ else }}
@@ -270,54 +303,25 @@
             </div>
 
             <!-- Pagination -->
-            {{ if gt .Pagination.TotalPages 1 }}
             <div class="pagination">
+                {{if gt .TotalPages 1}}
                 <div class="pagination-info">
-                    Showing {{ if gt .Pagination.TotalCars 0 }}{{ add (mul (sub .Pagination.CurrentPage 1) 10) 1 }}-{{ min (mul .Pagination.CurrentPage 10) .Pagination.TotalCars }}{{ else }}0{{ end }} of {{ .Pagination.TotalCars }} cars
+                    Page {{.CurrentPage}} of {{.TotalPages}}
                 </div>
                 <div class="pagination-controls">
-                    {{ if gt .Pagination.CurrentPage 1 }}
-                        <a href="{{ $.BuildPaginationURL 1 }}" class="pagination-button" title="First page">
-                            <i class="fas fa-angle-double-left"></i>
-                        </a>
-                        <a href="{{ $.BuildPaginationURL (sub .Pagination.CurrentPage 1) }}" class="pagination-button" title="Previous page">
-                            <i class="fas fa-angle-left"></i>
-                        </a>
-                    {{ else }}
-                        <span class="pagination-button disabled">
-                            <i class="fas fa-angle-double-left"></i>
-                        </span>
-                        <span class="pagination-button disabled">
-                            <i class="fas fa-angle-left"></i>
-                        </span>
-                    {{ end }}
-                    
-                    {{ range $i := paginationRange .Pagination.CurrentPage .Pagination.TotalPages }}
-                        {{ if eq $i $.Pagination.CurrentPage }}
-                            <span class="pagination-button active">{{ $i }}</span>
-                        {{ else }}
-                            <a href="{{ $.BuildPaginationURL $i }}" class="pagination-button">{{ $i }}</a>
-                        {{ end }}
-                    {{ end }}
-                    
-                    {{ if lt .Pagination.CurrentPage .Pagination.TotalPages }}
-                        <a href="{{ $.BuildPaginationURL (add .Pagination.CurrentPage 1) }}" class="pagination-button" title="Next page">
-                            <i class="fas fa-angle-right"></i>
-                        </a>
-                        <a href="{{ $.BuildPaginationURL .Pagination.TotalPages }}" class="pagination-button" title="Last page">
-                            <i class="fas fa-angle-double-right"></i>
-                        </a>
-                    {{ else }}
-                        <span class="pagination-button disabled">
-                            <i class="fas fa-angle-right"></i>
-                        </span>
-                        <span class="pagination-button disabled">
-                            <i class="fas fa-angle-double-right"></i>
-                        </span>
-                    {{ end }}
+                    {{if gt .CurrentPage 1}}
+                    <a href="?page={{sub .CurrentPage 1}}&pageSize={{.PageSize}}"
+                        class="pagination-button active">Previous</a>
+                    {{end}}
+
+
+                    {{if lt .CurrentPage .TotalPages}}
+                    <a href="?page={{add .CurrentPage 1}}&pageSize={{.PageSize}}"
+                        class="pagination-button active">Next</a>
+                    {{end}}
                 </div>
+                {{end}}
             </div>
-            {{ end }}
         </section>
     </main>
 
@@ -329,12 +333,12 @@
 
     <!-- JavaScript for search tips toggle -->
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             const searchInfoToggle = document.getElementById('searchInfoToggle');
             const searchInfoPanel = document.getElementById('searchInfoPanel');
-            
+
             if (searchInfoToggle && searchInfoPanel) {
-                searchInfoToggle.addEventListener('click', function() {
+                searchInfoToggle.addEventListener('click', function () {
                     if (searchInfoPanel.style.display === 'none') {
                         searchInfoPanel.style.display = 'block';
                         searchInfoToggle.innerHTML = '<i class="fas fa-times-circle"></i> Close Tips';
