@@ -175,6 +175,83 @@ func ExtractFilters(r *http.Request) (search string, manuIDs, catIDs, years, tra
 // It matches against search keywords, manufacturer IDs, category IDs,
 // manufacturing years, transmission type ("Automatic" or "Manual"), and drivetrain type.
 func FilterCars(cars []ExtendedCarModel, search string, manuIDs, catIDs, years, trans, drive []string) []ExtendedCarModel {
+	filtered := make([]ExtendedCarModel, 0, len(cars))
+
+	hasSearch := search != ""
+	searchLower := strings.ToLower(search)
+	hasManuIDs := len(manuIDs) > 0
+	hasCatIDs := len(catIDs) > 0
+	hasYears := len(years) > 0
+	hasTrans := len(trans) > 0
+	hasDrive := len(drive) > 0
+
+	wantedAutomatic := Contains(trans, "Automatic")
+	wantedManual := Contains(trans, "Manual")
+
+	for _, car := range cars {
+		// Prepare lowercase fields once
+		nameLower := strings.ToLower(car.Name)
+		manufacturerLower := strings.ToLower(car.ManufacturerName)
+		categoryLower := strings.ToLower(car.CategoryName)
+		transmissionLower := strings.ToLower(car.Specifications.Transmission)
+		drivetrainLower := strings.ToLower(car.Specifications.Drivetrain)
+		engineLower := strings.ToLower(car.Specifications.Engine)
+		yearStr := strconv.Itoa(car.Year)
+		horsepowerStr := strconv.Itoa(car.Specifications.Horsepower)
+
+		// Broad search across multiple fields
+		if hasSearch {
+			if !(
+				strings.Contains(nameLower, searchLower) ||
+					strings.Contains(manufacturerLower, searchLower) ||
+					strings.Contains(categoryLower, searchLower) ||
+					strings.Contains(yearStr, searchLower) ||
+					strings.Contains(transmissionLower, searchLower) ||
+					strings.Contains(drivetrainLower, searchLower) ||
+					strings.Contains(engineLower, searchLower) ||
+					strings.Contains(horsepowerStr, searchLower)) {
+				continue
+			}
+		}
+
+		// Filter by selected manufacturer IDs
+		if hasManuIDs && !Contains(manuIDs, strconv.Itoa(car.ManufacturerID)) {
+			continue
+		}
+
+		// Filter by selected category IDs
+		if hasCatIDs && !Contains(catIDs, strconv.Itoa(car.CategoryID)) {
+			continue
+		}
+
+		// Filter by selected manufacturing years
+		if hasYears && !Contains(years, yearStr) {
+			continue
+		}
+
+		// Filter by transmission type
+		if hasTrans {
+			isAutomatic := OnAutomaticTransmission(car.Specifications.Transmission)
+			if (isAutomatic && !wantedAutomatic) || (!isAutomatic && !wantedManual) {
+				continue
+			}
+		}
+
+		// Filter by drivetrain
+		if hasDrive && !Contains(drive, car.Specifications.Drivetrain) {
+			continue
+		}
+
+		// Passed all filters
+		filtered = append(filtered, car)
+	}
+
+	return filtered
+}
+/*
+Some old variations of FilterCars
+
+func FilterCars(cars []ExtendedCarModel, search string, manuIDs, catIDs, years, trans, drive []string) []ExtendedCarModel {
     filtered := make([]ExtendedCarModel, 0, len(cars))
 
     // If search is empty, no need to check it
@@ -209,3 +286,51 @@ func FilterCars(cars []ExtendedCarModel, search string, manuIDs, catIDs, years, 
 
     return filtered
 }
+func FilterCars(cars []ExtendedCarModel, search string, manuIDs, catIDs, years, trans, drive []string) []ExtendedCarModel {
+	filtered := make([]ExtendedCarModel, 0, len(cars))
+
+	for _, car := range cars {
+		// Filter by search keyword in the car's name (case-insensitive)
+		if search != "" && !strings.Contains(strings.ToLower(car.Name), strings.ToLower(search)) {
+			continue
+		}
+
+		// Filter by selected manufacturer IDs
+		if len(manuIDs) > 0 && !Contains(manuIDs, strconv.Itoa(car.ManufacturerID)) {
+			continue
+		}
+
+		// Filter by selected category IDs
+		if len(catIDs) > 0 && !Contains(catIDs, strconv.Itoa(car.CategoryID)) {
+			continue
+		}
+
+		// Filter by selected manufacturing years
+		if len(years) > 0 && !Contains(years, strconv.Itoa(car.Year)) {
+			continue
+		}
+
+		// Filter by transmission type (Automatic / Manual classification)
+		if len(trans) > 0 {
+			isAutomatic := OnAutomaticTransmission(car.Specifications.Transmission)
+			wantedAutomatic := Contains(trans, "Automatic")
+			wantedManual := Contains(trans, "Manual")
+
+			// If the car's transmission does not match the desired transmission types, skip
+			if (isAutomatic && !wantedAutomatic) || (!isAutomatic && !wantedManual) {
+				continue
+			}
+		}
+
+		// Filter by selected drivetrain types
+		if len(drive) > 0 && !Contains(drive, car.Specifications.Drivetrain) {
+			continue
+		}
+
+		// If all filters match, add the car to the result
+		filtered = append(filtered, car)
+	}
+
+	return filtered
+}*/
+
