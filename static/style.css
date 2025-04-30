@@ -517,7 +517,7 @@ section {
 }
 
 .buttonRed {
-    background-color: var(--not-okay-color);
+    background-color: #FF8C00;
     color: white;
     border: none;
     padding: 10px 18px;
@@ -531,7 +531,7 @@ section {
 }
 
 .buttonRed:hover {
-    background-color: #c0392b;
+    background-color: #E67E22;
     transform: translateY(-2px);
 }
 
