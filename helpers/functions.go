@@ -117,8 +117,7 @@ func WithRecover(handler http.HandlerFunc) http.HandlerFunc {
 		// Defer a function to handle any panic that might occur in the handler
 		defer func() {
 			if err := recover(); err != nil {
-				// If a panic is caught, respond with a 404 error page
-				// You could use StatusInternalServerError if the issue is truly server-side
+				// If a panic is caught, respond with a 500 error page
 				RenderErrorPage(w, http.StatusInternalServerError, "Internal server error. Please contact admins!")
 			}
 		}()
