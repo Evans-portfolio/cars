@@ -1,34 +1,52 @@
 package main
 
 import (
-	"net/http"
 	"cars/handlers"
+	"cars/helpers"
+	"net/http"
 )
 
 // Routes sets up all the HTTP routes for the application
 func Routes() {
-	// Create a FileServer to serve static files from the "static" directory
-	fs := http.FileServer(http.Dir("static"))
 
-	// Register a handler for the "/static/" path, stripping the "/static/" prefix from the URL
-	http.Handle("/static/", http.StripPrefix("/static/", fs))
+	// Creating custom multiplexer for better error handling.
+	mux := http.NewServeMux()
 
-	// Main page
-	http.HandleFunc("/", handlers.IndexHandler)
-	
-	// Comparison related endpoints
-	http.HandleFunc("/toggle-compare", handlers.ToggleCompareHandler)
-	http.HandleFunc("/clear-compare", handlers.ClearCompareHandler)
-	http.HandleFunc("/compare", handlers.ComparePageHandler)
-
-	// View car details and save preference
-	http.HandleFunc("/view", handlers.ViewCarHandler)
-
-	http.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
-		// Send an HTTP 404 Not Found response.
-		http.NotFound(w, r) // Response 404 so that the browser does not make a useless request again
+	// Serve known routes.
+	// Using WithRecover function to use if there internal server errors. Inluded in helpers/functions.go
+	mux.HandleFunc("/index", helpers.WithRecover(handlers.IndexHandler))
+	mux.HandleFunc("/toggle-compare", helpers.WithRecover(handlers.ToggleCompareHandler))
+	mux.HandleFunc("/clear-compare", helpers.WithRecover(handlers.ClearCompareHandler))
+	mux.HandleFunc("/compare", helpers.WithRecover(handlers.ComparePageHandler))
+	mux.HandleFunc("/view", helpers.WithRecover(handlers.ViewCarHandler))
+	mux.HandleFunc("/remove-filter", helpers.WithRecover(handlers.RemoveFilterHandler))
+	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		http.NotFound(w, r)
 	})
-	http.HandleFunc("/remove-filter", handlers.RemoveFilterHandler)
 
+	// Static files
+	fs := http.FileServer(http.Dir("static"))
+	mux.Handle("/static/", http.StripPrefix("/static/", fs))
 
+	// Final catch-all handler
+	// Purpose is to redirect user to /index instead of just " / "
+	// When using just " / " user will always be sended to webpage root " / " and possible error would not be shown.
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		// If request is exactly "/", redirect to "/index"
+		if r.URL.Path == "/" {
+			http.Redirect(w, r, "/index", http.StatusFound)
+			return
+		}
+
+		// Check if the path is registered in mux
+		_, pattern := mux.Handler(r)
+		if pattern == "" {
+			// Unknown path → 404
+			helpers.RenderErrorPage(w, http.StatusNotFound, "Sorry, page not found!")
+			return
+		}
+
+		// Delegate to mux for known paths
+		mux.ServeHTTP(w, r)
+	})
 }

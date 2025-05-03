@@ -87,6 +87,7 @@ func RenderErrorPage(w http.ResponseWriter, statusCode int, errorMsg string) {
 	data := PageData{
 			Title:      DefaultPageData.Title,    // Use default title.
 			Message:    DefaultPageData.Message,  // Use default message.
+			StatusCode: statusCode,
 			ErrorMsg:   errorMsg,                // Store the custom error message.
 	}
 
@@ -106,5 +107,23 @@ func RenderErrorPage(w http.ResponseWriter, statusCode int, errorMsg string) {
 			// If there's an error executing the template, log it and send a generic 500 error.
 			log.Println("Error executing template:", err)
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+	}
+}
+
+// WithRecover is a middleware that recovers from panics in HTTP handlers
+// and renders a user-friendly error page instead of crashing the server.
+func WithRecover(handler http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		// Defer a function to handle any panic that might occur in the handler
+		defer func() {
+			if err := recover(); err != nil {
+				// If a panic is caught, respond with a 404 error page
+				// You could use StatusInternalServerError if the issue is truly server-side
+				RenderErrorPage(w, http.StatusInternalServerError, "Internal server error. Please contact admins!")
+			}
+		}()
+
+		// Call the original handler
+		handler(w, r)
 	}
 }
