@@ -14,7 +14,7 @@ func Routes() {
 
 	// Serve known routes.
 	// Using WithRecover function to use if there internal server errors. Inluded in helpers/functions.go
-	mux.HandleFunc("/index", helpers.WithRecover(handlers.IndexHandler))
+	mux.HandleFunc("/index", helpers.WithRecover(WithAPIHealthCheck(handlers.IndexHandler)))
 	mux.HandleFunc("/toggle-compare", helpers.WithRecover(handlers.ToggleCompareHandler))
 	mux.HandleFunc("/clear-compare", helpers.WithRecover(handlers.ClearCompareHandler))
 	mux.HandleFunc("/compare", helpers.WithRecover(handlers.ComparePageHandler))

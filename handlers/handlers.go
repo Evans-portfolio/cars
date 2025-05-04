@@ -223,12 +223,12 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 	}).ParseFiles("static/index.html"))
 
 	// --- Prepare the data to be injected into the template ---
+
+	// Clone default page data
+	pageData := helpers.DefaultPageData
+	
 	data := map[string]interface{}{
-		"PageData": helpers.PageData{
-			Title:    "Cars Viewer",
-			Message:  "Discover your perfect ride",
-			ErrorMsg: "",
-		},
+		"PageData":         pageData,
 		"Cars":             carsOnPage,
 		"Manufacturers":    manufacturers,
 		"Categories":       categories,
@@ -236,24 +236,22 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 		"ViewMode":         view,
 		"Years":            uniqueYears,
 		"ActiveFilters":    currentFilters,
-		"PageSize":         pageSize, // Add PageSize
+		"PageSize":         pageSize,
 		"CurrentPage":      page,
 		"TotalPages":       totalPages,
 		"AllTransmissions": []string{"Automatic", "Manual"},
 		"AllDrivetrains":   []string{"Front-Wheel Drive", "Rear-Wheel Drive", "All-Wheel Drive"},
-		// Add pagination data
 		"Pagination": map[string]interface{}{
 			"CurrentPage": page,
 			"TotalPages":  totalPages,
-
 		},
-
 	}
 
 	// --- Execute the template and render the page ---
 	err = tmpl.Execute(w, data)
 	if err != nil {
 		// Handle template execution error
+		helpers.RenderErrorPage(w, http.StatusInternalServerError, "Internal Server Error")
 		HandlerStatusChannel <- fmt.Sprintf("Template execution error: %v", err)
 		HandlerErrorChannel <- http.StatusInternalServerError
 		return
@@ -263,7 +261,9 @@ func IndexHandler(w http.ResponseWriter, r *http.Request) {
 // ToggleCompareHandler adds or removes a car from the comparison list using cookies.
 func ToggleCompareHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		http.Error(w, "Invalid method", http.StatusMethodNotAllowed)
+		helpers.RenderErrorPage(w, http.StatusMethodNotAllowed, "Invalid method")
+		HandlerStatusChannel <- "Invalid method"
+		HandlerErrorChannel <- http.StatusMethodNotAllowed
 		return
 	}
 
@@ -354,14 +354,16 @@ func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
 	carIDStr := r.URL.Query().Get("id")
 	carID, err := strconv.Atoi(carIDStr)
 	if err != nil {
-		http.Error(w, "Invalid car ID", http.StatusBadRequest)
+		helpers.RenderErrorPage(w, http.StatusBadRequest, "Invalid car ID")
+		HandlerErrorChannel <- http.StatusBadRequest
 		return
 	}
 
 	// Fetch all cars data
 	cars, err := FetchData[CarModels](CarsEndpoint)
 	if err != nil {
-		http.Error(w, "Failed to fetch car data", http.StatusInternalServerError)
+		helpers.RenderErrorPage(w, http.StatusInternalServerError, "Failed to fetch car data")
+		HandlerErrorChannel <- http.StatusInternalServerError
 		return
 	}
 
@@ -388,7 +390,10 @@ func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
 
 	// If car was not found, return 404
 	if !found {
-		http.Error(w, "Car not found", http.StatusNotFound)
+		
+		helpers.RenderErrorPage(w, http.StatusNotFound, "Car not found")
+		HandlerErrorChannel <- http.StatusNotFound
+		fmt.Println("404 triggered")
 		return
 	}
 
@@ -402,7 +407,12 @@ func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl := template.Must(template.ParseFiles("static/car-detail.html"))
 
 	// Prepare template data
+
+	// Clone default page data
+	pageData := helpers.DefaultPageData
+
 	data := map[string]interface{}{
+		"PageData":   pageData,
 		"Car":        selectedCar,
 		"IsSelected": isSelected,
 	}
@@ -410,7 +420,8 @@ func ViewCarHandler(w http.ResponseWriter, r *http.Request) {
 	// Execute the template and render the page
 	err = tmpl.Execute(w, data)
 	if err != nil {
-		http.Error(w, "Failed to render page", http.StatusInternalServerError)
+		helpers.RenderErrorPage(w, http.StatusInternalServerError, "Failed to render page")
+		HandlerErrorChannel <- http.StatusInternalServerError
 	}
 }
 
@@ -423,7 +434,7 @@ func ClearCompareHandler(w http.ResponseWriter, r *http.Request) {
 	// Redirect user back to the referring page or homepage
 	referer := r.Header.Get("Referer")
 	if referer == "" {
-		referer = "/"
+		referer = "/index"
 	}
 	http.Redirect(w, r, referer, http.StatusSeeOther)
 }
@@ -443,7 +454,7 @@ func ComparePageHandler(w http.ResponseWriter, r *http.Request) {
 
 	// If no cars are selected, redirect to homepage
 	if len(selectedCars) == 0 {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
+		http.Redirect(w, r, "/index", http.StatusSeeOther)
 		return
 	}
 
@@ -457,8 +468,13 @@ func ComparePageHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl := template.Must(template.ParseFiles("static/compare.html"))
 
 	// Execute the template with selected cars
+
+	// Clone default page data
+	pageData := helpers.DefaultPageData
+	
 	data := map[string]interface{}{
-		"Cars": cars,
+		"PageData":	pageData,
+		"Cars": 	cars,
 	}
 	tmpl.Execute(w, data)
 }
@@ -470,7 +486,8 @@ func RemoveFilterHandler(w http.ResponseWriter, r *http.Request) {
 	filterValue := r.URL.Query().Get("value")
 
 	if filterType == "" {
-		http.Error(w, "Missing filter type", http.StatusBadRequest)
+		helpers.RenderErrorPage(w, http.StatusBadRequest, "Missing filter type")
+		HandlerErrorChannel <- http.StatusBadRequest
 		return
 	}
 
@@ -478,7 +495,7 @@ func RemoveFilterHandler(w http.ResponseWriter, r *http.Request) {
 	currentFilters, err := GetFiltersFromCookie(r)
 	if err != nil {
 		HandlerStatusChannel <- fmt.Sprintf("Error getting filters for removal: %v", err)
-		http.Redirect(w, r, "/", http.StatusSeeOther)
+		http.Redirect(w, r, "/index", http.StatusSeeOther)
 		return
 	}
 
@@ -513,7 +530,7 @@ func RemoveFilterHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Redirect back to referring page without query parameters, or to homepage
-	redirectURL := "/"
+	redirectURL := "/index"
 	referer := r.Referer()
 	if referer != "" {
 		refURL, parseErr := url.Parse(referer)

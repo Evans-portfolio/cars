@@ -21,6 +21,9 @@ var (
 	// Channel for reporting server errors
 	errorsChannel = make(chan error)
 
+	// Variable to check if API server is started.
+	ApiAvailable = true
+
 	// Holds the process of the external API server
 	cmd *exec.Cmd
 )
@@ -135,6 +138,7 @@ func startAPIServer(wg *sync.WaitGroup) {
 
 	// Ensure Makefile exists
 	if _, err := os.Stat(makefilePath); os.IsNotExist(err) {
+		ApiAvailable = false
 		errorsChannel <- err
 		return
 	}
@@ -149,6 +153,7 @@ func startAPIServer(wg *sync.WaitGroup) {
 
 	// Start the external API server
 	if err := cmd.Start(); err != nil {
+		ApiAvailable = false
 		errorsChannel <- err
 		return
 	}
@@ -168,6 +173,7 @@ func startAPIServer(wg *sync.WaitGroup) {
 		- Because the API is third party program, we leave it as it.
 	*/
 	if err := cmd.Wait(); err != nil {
+		ApiAvailable = false
 		fmt.Print(helpers.Red)
 		log.Println("API server exited with error:", err)
 		fmt.Print(helpers.Reset)
@@ -197,4 +203,15 @@ func HandleShutdown() {
 		close(errorsChannel)
 	}()
 	
+}
+
+// WithAPIHealthCheck wraps handlers to return HTTP 500 if the API server is unavailable.
+func WithAPIHealthCheck(handler http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !ApiAvailable {
+			helpers.RenderErrorPage(w, http.StatusInternalServerError, "API server is currently unavailable.")
+			return
+		}
+		handler(w, r)
+	}
 }

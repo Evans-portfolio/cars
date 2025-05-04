@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cars Viewer - Compare</title>
+    <title>{{.PageData.Title}} - Compare</title>
     <link rel="stylesheet" href="/static/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
@@ -13,8 +13,8 @@
     <div class="hero">
         <div class="overlay"></div>
         <div class="hero-content">
-            <h1>Cars Viewer</h1>
-            <p>Discover your perfect ride</p>
+            <h1>{{.PageData.Title}}</h1>
+            <p>{{.PageData.Message}}</p>
         </div>
     </div>
 

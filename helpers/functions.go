@@ -6,7 +6,7 @@ import (
 	"time"
 	"log"
 	"net/http"
-	"text/template" // Import text/template for parsing and executing HTML templates.
+	"text/template"
 )
 
 
@@ -88,6 +88,7 @@ func RenderErrorPage(w http.ResponseWriter, statusCode int, errorMsg string) {
 			Title:      DefaultPageData.Title,    // Use default title.
 			Message:    DefaultPageData.Message,  // Use default message.
 			StatusCode: statusCode,
+			StatusText: statusText,
 			ErrorMsg:   errorMsg,                // Store the custom error message.
 	}
 

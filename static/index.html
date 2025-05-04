@@ -14,13 +14,13 @@
     <div class="hero">
         <div class="overlay"></div>
         <div class="hero-content">
-            <h1>Cars Viewer</h1>
+            <h1>{{.PageData.Title}}</h1>
             <p>{{.PageData.Message}}</p>
 
             <!-- Search and Filter Container - Inside Hero -->
             <div class="search-filter-container">
                 <!-- Search Box -->
-                <form action="/" method="GET" class="search-container">
+                <form action="/index" method="GET" class="search-container">
                     <input type="text" name="search" placeholder="Search across all car details"
                         value="{{.ActiveFilters.Search}}">
                     <button type="submit" class="search-button"><i class="fas fa-search"></i></button>
@@ -70,7 +70,7 @@
                 
                     <div id="filter-container">
                         <!-- The filters class is needed for the grid layout -->
-                        <form method="GET" action="/" class="filters">
+                        <form method="GET" action="/index" class="filters">
                             <div class="filter-group">
                                 <label for="manufacturer">Manufacturer</label>
                                 <select name="manufacturer" id="manufacturer" multiple>
@@ -252,7 +252,7 @@
             <div class="header-actions">
                 <h2>Car Models</h2>
                 <div class="view-options">
-                    <a href="/?view=grid{{ if .ActiveFilters.Search }}&search={{.ActiveFilters.Search}}{{ end }}
+                    <a href="/index?view=grid{{ if .ActiveFilters.Search }}&search={{.ActiveFilters.Search}}{{ end }}
                         {{ range $manuId := .ActiveFilters.Manufacturers }}&manufacturer={{ $manuId }}{{ end }}
                         {{ range $catId := .ActiveFilters.Categories }}&category={{ $catId }}{{ end }}
                         {{ range $year := .ActiveFilters.Years }}&year={{ $year }}{{ end }}
@@ -261,7 +261,7 @@
                         class="button {{if eq .ViewMode " grid"}}active{{end}}" style="text-decoration: none;">
                         <i class="fas fa-th"></i> Grid
                     </a>
-                    <a href="/?view=list{{ if .ActiveFilters.Search }}&search={{.ActiveFilters.Search}}{{ end }}
+                    <a href="/index?view=list{{ if .ActiveFilters.Search }}&search={{.ActiveFilters.Search}}{{ end }}
                         {{ range $manuId := .ActiveFilters.Manufacturers }}&manufacturer={{ $manuId }}{{ end }}
                         {{ range $catId := .ActiveFilters.Categories }}&category={{ $catId }}{{ end }}
                         {{ range $year := .ActiveFilters.Years }}&year={{ $year }}{{ end }}
