@@ -1,17 +1,16 @@
-# 🚗 Cars Viewer
-A modern, server-rendered web application for exploring and comparing car models with advanced filtering, comparison features, and personalized recommendations.
+# Cars Viewer
 
----
+**Go · HTML templates · Express**
 
-## 📋 Overview
-Cars Viewer is a full-stack web application that displays information about different car models, their specifications, manufacturers, and categories.
-It offers a user-friendly interface to browse, search, filter, and compare cars based on user preferences.
+Filter a car catalogue by manufacturer, year or drivetrain, then compare specifications side by side. The Go server fetches model data from an Express API and keeps selections in a cookie.
 
-- Backend: Go
+## Select models from the car catalogue
 
-- Frontend: Server-rendered HTML & CSS
+![Select models from the car catalogue](screenshots/catalog.png)
 
----
+## Compare selected cars
+
+![Compare selected cars](screenshots/compare.png)
 
 ## ✨ Features
 - **Car Browsing:** Explore a wide collection of car models with detailed specifications and images.
